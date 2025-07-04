@@ -13,5 +13,8 @@ module.exports = {
   plugins: ['react-refresh'],
   rules: {
     'react-refresh/only-export-components': 'warn',
+    'react/react-in-jsx-scope': 'off',
+    'no-unused-vars': ['warn', { 'argsIgnorePattern': '^', 'varsIgnorePattern': 'React|VITE_' }], // Allow unused args, React, and VITE_ prefixed vars
   },
+  env: { node: true, browser: true, es2020: true, jest: true }, // Add node environment for process
 };

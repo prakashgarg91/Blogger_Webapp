@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Trash2 } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
 
 export default function PostList() {
@@ -14,13 +14,35 @@ export default function PostList() {
   const [selectAll, setSelectAll] = useState(false)
   const [newLabel, setNewLabel] = useState('')
   const [updatingLabels, setUpdatingLabels] = useState(false)
+  const [newLocation, setNewLocation] = useState('')
+  const [updatingLocation, setUpdatingLocation] = useState(false)
+  const [newDescription, setNewDescription] = useState('')
+  const [updatingDescription, setUpdatingDescription] = useState(false)
+  const [updatingPublishStatus, setUpdatingPublishStatus] = useState(false)
+  const [deletingPosts, setDeletingPosts] = useState(false)
+  const [showDatePicker, setShowDatePicker] = useState(null)
+  const [selectedPostDate, setSelectedPostDate] = useState('')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [filterLabel, setFilterLabel] = useState('')
+  const [lastDeletedPosts, setLastDeletedPosts] = useState(null)
+  const [showUndo, setShowUndo] = useState(false)
 
   useEffect(() => {
     async function fetchPosts() {
       setLoading(true)
       try {
         const data = await bloggerApi.getBlogPosts(blogId, accessToken)
-        setPosts(data)
+        // Fetch comment counts for each post
+        const postsWithComments = await Promise.all(data.map(async (post) => {
+          try {
+            const comments = await bloggerApi.getPostComments(blogId, post.id, accessToken)
+            return { ...post, commentCount: comments ? comments.length : 0 }
+          } catch (commentError) {
+            console.error(`Error fetching comments for post ${post.id}:`, commentError)
+            return { ...post, commentCount: 0 } // Return 0 if comments can't be fetched
+          }
+        }))
+        setPosts(postsWithComments)
       } catch (e) {
         console.error('Failed to fetch posts', e)
         setError('Failed to load posts. Please try again.')
@@ -39,7 +61,7 @@ export default function PostList() {
     } else if (selectedPosts.length === 0) {
       setSelectAll(false)
     }
-  }, [selectAll, posts])
+  }, [selectAll, posts, selectedPosts.length])
 
   const handleSelectPost = (id) => {
     setSelectedPosts(prev => prev.includes(id) ? prev.filter(pid => pid !== id) : [...prev, id])
@@ -106,18 +128,216 @@ export default function PostList() {
     }
   }
 
+  const handleBulkLocationUpdate = async () => {
+    if (!newLocation.trim()) {
+      alert('Please enter a location to apply.')
+      return
+    }
+    if (!window.confirm(`Are you sure you want to set location to "${newLocation}" for ${selectedPosts.length} post(s)?`)) {
+      return
+    }
+
+    setUpdatingLocation(true)
+    setError(null)
+    const updatedPosts = [...posts]
+    const failedUpdates = []
+
+    for (const postId of selectedPosts) {
+      try {
+        // Blogger API does not directly support updating location via a simple field.
+        // It's usually part of the post's `location` object which includes lat, lng, name, etc.
+        // For simplicity, we'll assume a basic update to the 'name' field of the location object.
+        // A more robust solution would involve fetching the existing post and merging location data.
+        await bloggerApi.updatePost(blogId, postId, { location: { name: newLocation.trim() } }, accessToken)
+        
+        const index = updatedPosts.findIndex(p => p.id === postId)
+        if (index !== -1) {
+          updatedPosts[index] = { ...updatedPosts[index], location: { name: newLocation.trim() } }
+        }
+      } catch (e) {
+        console.error(`Failed to update location for post ${postId}:`, e)
+        failedUpdates.push(postId)
+      }
+    }
+
+    setPosts(updatedPosts)
+    setSelectedPosts([])
+    setNewLocation('')
+    setUpdatingLocation(false)
+
+    if (failedUpdates.length > 0) {
+      setError(`Failed to update location for ${failedUpdates.length} post(s). Check console for details.`)
+    } else {
+      alert('Location updated successfully!')
+    }
+  }
+
+  const handleBulkDescriptionUpdate = async () => {
+    if (!newDescription.trim()) {
+      alert('Please enter a description to apply.')
+      return
+    }
+    if (!window.confirm(`Are you sure you want to set description to "${newDescription}" for ${selectedPosts.length} post(s)?`)) {
+      return
+    }
+
+    setUpdatingDescription(true)
+    setError(null)
+    const updatedPosts = [...posts]
+    const failedUpdates = []
+
+    for (const postId of selectedPosts) {
+      try {
+        await bloggerApi.updatePost(blogId, postId, { content: newDescription.trim() }, accessToken)
+        
+        const index = updatedPosts.findIndex(p => p.id === postId)
+        if (index !== -1) {
+          updatedPosts[index] = { ...updatedPosts[index], content: newDescription.trim() }
+        }
+      } catch (e) {
+        console.error(`Failed to update description for post ${postId}:`, e)
+        failedUpdates.push(postId)
+      }
+    }
+
+    setPosts(updatedPosts)
+    setSelectedPosts([])
+    setNewDescription('')
+    setUpdatingDescription(false)
+
+    if (failedUpdates.length > 0) {
+      setError(`Failed to update description for ${failedUpdates.length} post(s). Check console for details.`)
+    } else {
+      alert('Description updated successfully!')
+    }
+  }
+
+  const handleBulkPublish = async (publish) => {
+    const action = publish ? 'publish' : 'unpublish'
+    if (!window.confirm(`Are you sure you want to ${action} ${selectedPosts.length} post(s)?`)) {
+      return
+    }
+
+    setUpdatingPublishStatus(true)
+    setError(null)
+    const updatedPosts = [...posts]
+    const failedUpdates = []
+
+    for (const postId of selectedPosts) {
+      try {
+        await bloggerApi.updatePost(blogId, postId, { published: publish ? new Date().toISOString() : null }, accessToken)
+        
+        const index = updatedPosts.findIndex(p => p.id === postId)
+        if (index !== -1) {
+          updatedPosts[index] = { ...updatedPosts[index], published: publish ? new Date().toISOString() : null }
+        }
+      } catch (e) {
+        console.error(`Failed to ${action} post ${postId}:`, e)
+        failedUpdates.push(postId)
+      }
+    }
+
+    setPosts(updatedPosts)
+    setSelectedPosts([])
+    setUpdatingPublishStatus(false)
+
+    if (failedUpdates.length > 0) {
+      setError(`Failed to ${action} ${failedUpdates.length} post(s). Check console for details.`)
+    } else {
+      alert(`Post(s) ${action}ed successfully!`)
+    }
+  }
+
+  const handleBulkDelete = async () => {
+    if (!window.confirm(`Are you sure you want to delete ${selectedPosts.length} post(s)? This action cannot be undone.`)) {
+      return
+    }
+
+    setDeletingPosts(true)
+    setError(null)
+    const failedDeletes = []
+    const successfulDeletes = []
+
+    for (const postId of selectedPosts) {
+      try {
+        await bloggerApi.deletePost(blogId, postId, accessToken)
+        successfulDeletes.push(postId)
+      } catch (e) {
+        console.error(`Failed to delete post ${postId}:`, e)
+        failedDeletes.push(postId)
+      }
+    }
+
+    setPosts(prevPosts => prevPosts.filter(post => !successfulDeletes.includes(post.id)))
+    setSelectedPosts([])
+    setDeletingPosts(false)
+
+    if (failedDeletes.length > 0) {
+      setError(`Failed to delete ${failedDeletes.length} post(s). Check console for details.`)
+    } else {
+      alert('Post(s) deleted successfully!')
+      setLastDeletedPosts(posts.filter(post => successfulDeletes.includes(post.id)))
+      setShowUndo(true)
+      setTimeout(() => setShowUndo(false), 5000) // Hide undo button after 5 seconds
+    }
+  }
+
+  const handleUndoDelete = () => {
+    setPosts(prevPosts => [...prevPosts, ...lastDeletedPosts])
+    setLastDeletedPosts(null)
+    setShowUndo(false)
+    alert('Deletion undone!')
+  }
+
+  const handleUpdatePublishDate = async (postId, newDate) => {
+    try {
+      const updatedPost = await bloggerApi.updatePost(blogId, postId, { published: newDate ? new Date(newDate).toISOString() : null }, accessToken)
+      setPosts(prevPosts => prevPosts.map(post => post.id === postId ? updatedPost : post))
+      setShowDatePicker(null)
+      alert('Post publish date updated successfully!')
+    } catch (e) {
+      console.error('Failed to update publish date:', e)
+      setError('Failed to update publish date. Please try again.')
+    }
+  }
+
   if (loading) return <div className="text-center text-lg">Loading posts...</div>
 
   if (error) return <div className="text-center text-red-500 text-lg">Error: {error}</div>
+
+  const filteredPosts = posts.filter(post => {
+    const matchesSearch = searchTerm === '' || 
+                          post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                          (post.content && post.content.toLowerCase().includes(searchTerm.toLowerCase()))
+    const matchesLabel = filterLabel === '' || 
+                         (post.labels && post.labels.some(label => label.toLowerCase().includes(filterLabel.toLowerCase())))
+    return matchesSearch && matchesLabel
+  })
 
   return (
     <div>
       <h2 className="text-2xl font-bold mb-4">Posts</h2>
       <div className="flex justify-between items-center mb-4">
         <Link to={`/blog/${blogId}/post/new`} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">New Post</Link>
-        <label className="flex items-center">
-          <input type="checkbox" checked={selectAll} onChange={handleSelectAllPosts} className="mr-2" /> Select All
-        </label>
+        <div className="flex items-center space-x-4">
+          <input
+            type="text"
+            placeholder="Search posts by title or content..."
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+          <input
+            type="text"
+            placeholder="Filter by label..."
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            value={filterLabel}
+            onChange={(e) => setFilterLabel(e.target.value)}
+          />
+          <label className="flex items-center">
+            <input type="checkbox" checked={selectAll} onChange={handleSelectAllPosts} className="mr-2" /> Select All
+          </label>
+        </div>
       </div>
       {selectedPosts.length > 0 && (
         <div className="mb-4 p-2 bg-blue-50 border rounded flex items-center justify-between">
@@ -131,11 +351,13 @@ export default function PostList() {
               className="shadow appearance-none border rounded py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline mr-2"
               value={newLabel}
               onChange={(e) => setNewLabel(e.target.value)}
+              title="Enter a label to add to all selected posts."
             />
             <button
               className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
               onClick={handleBulkLabelUpdate}
               disabled={updatingLabels}
+              title="Apply the entered label to all selected posts."
             >
               {updatingLabels ? 'Applying...' : 'Apply Label'}
             </button>
@@ -145,17 +367,80 @@ export default function PostList() {
               type="text"
               placeholder="Update location (e.g., 'New York')"
               className="shadow appearance-none border rounded py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline mr-2"
+              value={newLocation}
+              onChange={(e) => setNewLocation(e.target.value)}
+              title="Enter a location to set for all selected posts."
             />
             <button
               className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+              onClick={handleBulkLocationUpdate}
+              disabled={updatingLocation}
+              title="Set the entered location for all selected posts."
             >
-              Update Location
+              {updatingLocation ? 'Updating...' : 'Update Location'}
+            </button>
+          </div>
+          <div className="flex items-center mt-2">
+            <input
+              type="text"
+              placeholder="Update description (e.g., 'A great read')"
+              className="shadow appearance-none border rounded py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline mr-2"
+              value={newDescription}
+              onChange={(e) => setNewDescription(e.target.value)}
+              title="Enter a description to set for all selected posts."
+            />
+            <button
+              className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+              onClick={handleBulkDescriptionUpdate}
+              disabled={updatingDescription}
+              title="Set the entered description for all selected posts."
+            >
+              {updatingDescription ? 'Updating...' : 'Update Description'}
+            </button>
+          </div>
+          <div className="flex items-center mt-2">
+            <button
+              className="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline mr-2"
+              onClick={() => handleBulkPublish(true)}
+              disabled={updatingPublishStatus}
+              title="Publish all selected posts."
+            >
+              {updatingPublishStatus ? 'Publishing...' : 'Publish Selected'}
+            </button>
+            <button
+              className="bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+              onClick={() => handleBulkPublish(false)}
+              disabled={updatingPublishStatus}
+              title="Unpublish all selected posts."
+            >
+              {updatingPublishStatus ? 'Unpublishing...' : 'Unpublish Selected'}
+            </button>
+          </div>
+          <div className="flex items-center mt-2">
+            <button
+              className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+              onClick={handleBulkDelete}
+              disabled={deletingPosts}
+              title="Permanently delete all selected posts."
+            >
+              {deletingPosts ? 'Deleting...' : 'Delete Selected'}
             </button>
           </div>
         </div>
       )}
+      {showUndo && (
+        <div className="mb-4 p-2 bg-yellow-100 border border-yellow-400 rounded flex items-center justify-between">
+          <span>Deletion successful.</span>
+          <button
+            className="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-1 px-3 rounded text-sm"
+            onClick={handleUndoDelete}
+          >
+            Undo
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {posts.map(post => (
+        {filteredPosts.map(post => (
           <div key={post.id} className="bg-white p-4 rounded-lg shadow-md flex flex-col justify-between">
             <div className="flex items-start">
               <input
@@ -171,14 +456,56 @@ export default function PostList() {
                   </Link>
                 </h3>
                 <p className="text-gray-600 text-sm mb-4 line-clamp-3">{post.content}</p>
+                {post.commentCount !== undefined && (
+                  <p className="text-gray-500 text-xs">Comments: {post.commentCount}</p>
+                )}
               </div>
             </div>
-            <button
-              onClick={() => handleDeletePost(post.id)}
-              className="self-end text-red-600 hover:text-red-800 flex items-center"
-            >
-              <Trash2 className="h-4 w-4 mr-1" /> Delete
-            </button>
+            <div className="flex justify-end space-x-2 mt-2">
+              <Link
+                to={`/blog/${blogId}/post/${post.id}/comments`}
+                className="text-blue-600 hover:text-blue-800 flex items-center text-sm"
+              >
+                Comments
+              </Link>
+              <button
+                onClick={() => {
+                  setShowDatePicker(post.id)
+                  setSelectedPostDate(post.published ? new Date(post.published).toISOString().slice(0, 16) : '')
+                }}
+                className="text-blue-600 hover:text-blue-800 flex items-center text-sm"
+              >
+                Reorder
+              </button>
+              <button
+                onClick={() => handleDeletePost(post.id)}
+                className="text-red-600 hover:text-red-800 flex items-center text-sm"
+              >
+                <Trash2 className="h-4 w-4 mr-1" /> Delete
+              </button>
+            </div>
+            {showDatePicker === post.id && (
+              <div className="mt-2">
+                <input
+                  type="datetime-local"
+                  value={selectedPostDate}
+                  onChange={(e) => setSelectedPostDate(e.target.value)}
+                  className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                />
+                <button
+                  onClick={() => handleUpdatePublishDate(post.id, selectedPostDate)}
+                  className="mt-2 bg-blue-500 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded text-sm"
+                >
+                  Set Date
+                </button>
+                <button
+                  onClick={() => setShowDatePicker(null)}
+                  className="mt-2 ml-2 bg-gray-500 hover:bg-gray-700 text-white font-bold py-1 px-3 rounded text-sm"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>

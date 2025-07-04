@@ -1,10 +1,15 @@
-import { useState, useEffect } from 'react'
+
 import { Routes, Route } from 'react-router-dom'
 import Header from './components/Header'
 
 import BlogList from './components/BlogList'
 import PostList from './components/PostList'
 import PostEditor from './components/PostEditor'
+import BlogSettings from './components/BlogSettings'
+import CommentModeration from './components/CommentModeration'
+import PageList from './components/PageList'
+import PageEditor from './components/PageEditor'
+import HealthCheck from './components/HealthCheck'
 import Login from './components/Login'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import './App.css'
@@ -29,6 +34,12 @@ function AppContent() {
           <Route path="/blog/:blogId/posts" element={<PostList />} />
           <Route path="/blog/:blogId/post/new" element={<PostEditor />} />
           <Route path="/blog/:blogId/post/:postId/edit" element={<PostEditor />} />
+          <Route path="/blog/:blogId/settings" element={<BlogSettings />} />
+          <Route path="/blog/:blogId/post/:postId/comments" element={<CommentModeration />} />
+          <Route path="/blog/:blogId/pages" element={<PageList />} />
+          <Route path="/blog/:blogId/page/new" element={<PageEditor />} />
+          <Route path="/blog/:blogId/page/:pageId/edit" element={<PageEditor />} />
+          <Route path="/health-check" element={<HealthCheck />} />
         </Routes>
       </main>
     </div>

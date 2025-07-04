@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
 import { Link } from 'react-router-dom'
 
@@ -26,6 +26,7 @@ export default function BlogList() {
       } finally {
         setLoading(false)
       }
+    }
     fetchBlogs()
   }, [accessToken])
 
@@ -37,7 +38,7 @@ export default function BlogList() {
     } else if (selected.length === 0) {
       setSelectAll(false)
     }
-  }, [selectAll, blogs])
+  }, [selectAll, blogs, selected.length])
 
   const handleSelect = (id) => {
     setSelected(prev => prev.includes(id) ? prev.filter(bid => bid !== id) : [...prev, id])

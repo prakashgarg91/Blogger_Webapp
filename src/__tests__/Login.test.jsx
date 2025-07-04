@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import React from 'react'
 import { render, screen, act } from '@testing-library/react'
 import Login from '../components/Login'

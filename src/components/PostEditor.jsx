@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
 import { useParams, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
 import { geminiApi } from '../services/geminiApi'
 import { perplexityApi } from '../services/perplexityApi'
@@ -12,7 +12,9 @@ export default function PostEditor() {
   const { accessToken } = useAuth()
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
+  const [summary, setSummary] = useState('')
   const [content, setContent] = useState('')
+  const [published, setPublished] = useState('') // For scheduled posts
   const [loading, setLoading] = useState(!!postId)
   const [geminiPrompt, setGeminiPrompt] = useState('')
   const [perplexityQuery, setPerplexityQuery] = useState('')
@@ -20,12 +22,17 @@ export default function PostEditor() {
   const [searchingContent, setSearchingContent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
+  const [successMessage, setSuccessMessage] = useState(null)
 
   useEffect(() => {
     if (postId) {
       bloggerApi.getPost(blogId, postId, accessToken).then(post => {
         setTitle(post.title)
         setContent(post.content)
+        if (post.published) {
+          // Convert ISO string to YYYY-MM-DDTHH:mm for datetime-local input
+          setPublished(new Date(post.published).toISOString().slice(0, 16))
+        }
         setLoading(false)
       })
     }
@@ -36,9 +43,38 @@ export default function PostEditor() {
     try {
       const generatedText = await geminiApi.generateContent(geminiPrompt)
       setContent(prevContent => prevContent + generatedText)
+      setSuccessMessage('Content generated successfully!')
     } catch (error) {
       console.error('Error generating content:', error)
-      alert('Failed to generate content. Please check the console for details.')
+      setError('Failed to generate content. Please check the console for details.')
+    } finally {
+      setGeneratingContent(false)
+    }
+  }
+
+  const handleGenerateTitle = async () => {
+    setGeneratingContent(true)
+    try {
+      const generatedTitle = await geminiApi.generateContent(`Generate a concise and engaging blog post title for the following content: ${content.substring(0, 500)}...`)
+      setTitle(generatedTitle.replace(/"/g, '')) // Remove quotes if Gemini adds them
+      setSuccessMessage('Title generated successfully!')
+    } catch (error) {
+      console.error('Error generating title:', error)
+      setError('Failed to generate title. Please check the console for details.')
+    } finally {
+      setGeneratingContent(false)
+    }
+  }
+
+  const handleGenerateSummary = async () => {
+    setGeneratingContent(true)
+    try {
+      const generatedSummary = await geminiApi.generateContent(`Generate a brief and SEO-friendly summary for the following blog post content: ${content.substring(0, 1000)}...`)
+      setSummary(generatedSummary.replace(/"/g, '')) // Remove quotes if Gemini adds them
+      setSuccessMessage('Summary generated successfully!')
+    } catch (error) {
+      console.error('Error generating summary:', error)
+      setError('Failed to generate summary. Please check the console for details.')
     } finally {
       setGeneratingContent(false)
     }
@@ -48,9 +84,8 @@ export default function PostEditor() {
     setSearchingContent(true)
     try {
       const searchResults = await perplexityApi.search(perplexityQuery)
-      // Assuming searchResults is an object with a 'snippet' or 'text' property
-      // You might need to adjust this based on the actual Perplexity API response structure
-      setContent(prevContent => prevContent + '\n\n--- Search Results ---\n' + JSON.stringify(searchResults, null, 2))
+      setContent(prevContent => prevContent + '\n\n--- Search Results ---\n' + searchResults)
+      setSuccessMessage('Content searched successfully!')
     } catch (error) {
       console.error('Error searching content:', error)
       alert('Failed to search content. Please check the console for details.')
@@ -63,14 +98,23 @@ export default function PostEditor() {
     e.preventDefault()
     setSubmitting(true)
     setError(null)
+    setSuccessMessage(null)
     try {
-      const post = { title, content }
+      const post = { title, content, labels: [], customMetaData: [] }
+      if (published) {
+        post.published = new Date(published).toISOString()
+      }
+      if (summary) {
+        post.customMetaData.push({ key: 'summary', value: summary })
+      }
       if (postId) {
         await bloggerApi.updatePost(blogId, postId, post, accessToken)
+        setSuccessMessage('Post updated successfully!')
       } else {
         await bloggerApi.createPost(blogId, post, accessToken)
+        setSuccessMessage('Post created successfully!')
       }
-      navigate(`/blog/${blogId}/posts`)
+      // navigate(`/blog/${blogId}/posts`) // Consider if you want to navigate immediately or show success message
     } catch (err) {
       console.error('Error submitting post:', err)
       setError('Failed to save post. Please try again.')
@@ -84,6 +128,12 @@ export default function PostEditor() {
   return (
     <form onSubmit={handleSubmit} className="max-w-2xl mx-auto p-6 bg-white rounded-lg shadow-md">
       <h2 className="text-3xl font-bold mb-6 text-gray-800">{postId ? 'Edit Post' : 'New Post'}</h2>
+      {successMessage && (
+        <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
+          {successMessage}
+        </div>
+      )}
+      {error && <p className="text-red-500 text-xs italic mb-4">{error}</p>}
       <div className="mb-4">
         <label htmlFor="title" className="block text-gray-700 text-sm font-bold mb-2">Title</label>
         <input
@@ -94,6 +144,33 @@ export default function PostEditor() {
           onChange={e => setTitle(e.target.value)}
           required
         />
+        <button
+          type="button"
+          onClick={handleGenerateTitle}
+          className="mt-2 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+          disabled={generatingContent}
+        >
+          {generatingContent ? 'Generating...' : 'Generate Title (AI)'}
+        </button>
+      </div>
+
+      <div className="mb-4">
+        <label htmlFor="summary" className="block text-gray-700 text-sm font-bold mb-2">Summary (Optional)</label>
+        <textarea
+          id="summary"
+          className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+          placeholder="Post Summary"
+          value={summary}
+          onChange={e => setSummary(e.target.value)}
+        />
+        <button
+          type="button"
+          onClick={handleGenerateSummary}
+          className="mt-2 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+          disabled={generatingContent}
+        >
+          {generatingContent ? 'Generating...' : 'Generate Summary (AI)'}
+        </button>
       </div>
 
       {/* Gemini API Integration */}
@@ -114,6 +191,7 @@ export default function PostEditor() {
         >
           {generatingContent ? 'Generating...' : 'Generate Content'}
         </button>
+        {/* Ensure generated content is SEO-friendly and up-to-date by refining prompts and reviewing output. */}
       </div>
 
       {/* Perplexity API Integration */}
@@ -134,6 +212,17 @@ export default function PostEditor() {
         >
           {searchingContent ? 'Searching...' : 'Search Content'}
         </button>
+      </div>
+
+      <div className="mb-4">
+        <label htmlFor="published" className="block text-gray-700 text-sm font-bold mb-2">Publish Date (Optional)</label>
+        <input
+          id="published"
+          type="datetime-local"
+          className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+          value={published}
+          onChange={e => setPublished(e.target.value)}
+        />
       </div>
 
       <div className="mb-6">

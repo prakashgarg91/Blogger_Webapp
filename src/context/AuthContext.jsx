@@ -1,9 +1,7 @@
-import React from 'react'
-import { createContext, useContext, useState } from 'react'
+/* eslint-disable react/prop-types */
+import React, { createContext, useState } from 'react'
 
-const AuthContext = createContext()
-
-export const useAuth = () => useContext(AuthContext)
+export const AuthContext = createContext()
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
