@@ -1,0 +1,39 @@
+# LLM Checkpoint File for Blogger Webapp
+# This file is used by LLMs and developers to track the current state of the app, features, and next steps.
+# Update this file after every significant change or feature addition.
+
+[STATE]
+- React + Vite app scaffolded
+- Google OAuth2 login via @react-oauth/google
+- AuthContext for user and accessToken
+- Blogger API integration via REST (src/services/bloggerApi.js)
+- Components: Login, BlogList, PostList, PostEditor, Header, Dashboard
+- Tailwind CSS installed for styling
+- Jest and React Testing Library set up for automated testing
+- Dashboard test fixed and passing (router context and correct role)
+- All main component tests (Dashboard, Header, BlogList, Login, PostList, PostEditor) are passing
+
+[NEXT STEPS]
+- [Bulk Blog Update with Gemini API]
+  1. List all blogs for the authenticated user (UI: BlogList, API: getUserBlogs)
+  2. For each blog, fetch all posts/content (API: getBlogPosts, getPost)
+  3. Send blog/post content to Gemini API for label/content update suggestions
+  4. Apply Gemini API suggestions to blogs/posts (API: updatePost, update blog if supported)
+  5. Add UI for bulk selection and update confirmation
+  6. Add progress/status feedback and error handling
+- Add .env file with VITE_GOOGLE_CLIENT_ID for Google OAuth
+- Implement error handling and loading states in all components
+- Add logout functionality
+- Add user profile display
+- Add more UI polish and responsive design
+- Add more automated tests for other components and edge cases
+
+[CONTRIBUTION GUIDELINES]
+- Update this file after every major change
+- Use clear, concise commit messages
+- Keep components modular and stateless where possible
+- Use context for global state only (auth, user info)
+
+[LLM INSTRUCTIONS]
+- Before making changes, read this file and update it after your work
+- Use this file to communicate state and next steps to future LLMs or developers
