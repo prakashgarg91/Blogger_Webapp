@@ -1,4 +1,4 @@
-# LLM Checkpoint File for Blogger Webapp
+1# LLM Checkpoint File for Blogger Webapp
 # This file is used by LLMs and developers to track the current state of the app, features, and next steps.
 # Update this file after every significant change or feature addition.
 

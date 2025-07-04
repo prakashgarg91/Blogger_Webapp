@@ -16,7 +16,7 @@ jest.mock('../services/bloggerApi', () => ({
 describe('PostList', () => {
   it('renders loading and then post links', async () => {
     render(
-      <MemoryRouter initialEntries={["/blog/123/posts"]}>
+      <MemoryRouter initialEntries={["/blog/123/posts"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AuthProvider>
           <Routes>
             <Route path="/blog/:blogId/posts" element={<PostList />} />

@@ -14,10 +14,13 @@
     "@react-oauth/google": "^0.12.2",
     "autoprefixer": "^10.4.14",
     "axios": "^1.10.0",
+    "identity-obj-proxy": "^3.0.0",
     "lucide-react": "^0.321.0",
     "postcss": "^8.4.21",
+    "quill": "^2.0.3",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
+    "react-quill": "^2.0.0",
     "react-router-dom": "^6.8.1",
     "tailwindcss": "^3.2.7"
   },

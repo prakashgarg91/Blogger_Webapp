@@ -7,6 +7,7 @@ export default function BlogList() {
   const { accessToken } = useAuth()
   const [blogs, setBlogs] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [selected, setSelected] = useState([])
   const [selectAll, setSelectAll] = useState(false)
   const [fetchingPosts, setFetchingPosts] = useState(false)
@@ -15,17 +16,16 @@ export default function BlogList() {
   useEffect(() => {
     async function fetchBlogs() {
       setLoading(true)
-      console.log('Fetching blogs with accessToken:', accessToken)
+      
       try {
         const data = await bloggerApi.getUserBlogs(accessToken)
-        console.log('Fetched blogs:', data)
         setBlogs(data)
       } catch (e) {
         console.error('Failed to fetch blogs', e)
-        alert('Failed to fetch blogs')
+        setError('Failed to load blogs. Please try again.')
+      } finally {
+        setLoading(false)
       }
-      setLoading(false)
-    }
     fetchBlogs()
   }, [accessToken])
 
@@ -55,7 +55,7 @@ export default function BlogList() {
       try {
         const posts = await bloggerApi.getBlogPosts(blogId, accessToken)
         results[blogId] = posts
-        console.log(`Fetched posts for blog ${blogId}:`, posts)
+        
       } catch (e) {
         results[blogId] = { error: true, message: e.message }
         console.error(`Failed to fetch posts for blog ${blogId}`, e)
@@ -66,11 +66,13 @@ export default function BlogList() {
   }
 
   if (loading) {
-    console.log('BlogList loading...')
-    return <div>Loading blogs...</div>
+    return <div className="text-center text-lg">Loading blogs...</div>
   }
 
-  console.log('BlogList rendered, blogs:', blogs)
+  if (error) {
+    return <div className="text-center text-red-500 text-lg">Error: {error}</div>
+  }
+
   return (
     <div>
       <h2 className="text-2xl font-bold mb-4">Your Blogs</h2>

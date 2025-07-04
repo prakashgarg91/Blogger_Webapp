@@ -1,0 +1,8 @@
+# Blogger Webapp TODO Checklist
+
+1. Implement a mock/demo mode for Blogger API so the UI works for demo/testing without real Google OAuth2 access tokens.
+2. (Optional) Implement a full OAuth2 flow for Blogger API access, so real blog data can be fetched after Google login.
+3. Document the difference between demo mode and real mode in the README.
+4. Add a toggle or environment variable to switch between demo and real API modes.
+5. Ensure all UI features work in demo mode (view, create, edit, delete blogs/posts with mock data).
+6. (Optional) Add error handling and user feedback for failed API calls in both modes.

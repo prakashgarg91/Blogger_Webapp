@@ -2,15 +2,27 @@ import React from 'react'
 import { render, screen, act } from '@testing-library/react'
 import Login from '../components/Login'
 import { AuthProvider, useAuth } from '../context/AuthContext'
-import * as GoogleOAuth from '@react-oauth/google'
 
+// Configurable mock
+let mockShouldError = false;
 jest.mock('@react-oauth/google', () => ({
   GoogleLogin: ({ onSuccess, onError }) => (
-    <button onClick={() => onSuccess({ credential: 'test-token' })}>Sign in with Google</button>
+    <button onClick={() => {
+      if (mockShouldError) {
+        onError();
+      } else {
+        onSuccess({ credential: 'test-token' });
+      }
+    }}>Sign in with Google</button>
   )
-}))
+}));
 
 describe('Login', () => {
+  // Reset mock before each test
+  beforeEach(() => {
+    mockShouldError = false;
+  });
+
   it('renders login heading and Google button', () => {
     render(
       <AuthProvider>
@@ -22,7 +34,6 @@ describe('Login', () => {
   })
 
   it('sets accessToken and user in context on Google login', () => {
-    // Helper component to show context values
     function ShowAuth() {
       const { accessToken, user } = useAuth()
       return (
@@ -47,17 +58,12 @@ describe('Login', () => {
   })
 
   it('shows alert on Google login error', () => {
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {})
-    // Custom GoogleLogin mock triggers onError
-    const GoogleLoginError = ({ onError }) => (
-      <button onClick={() => onError()}>Sign in with Google</button>
-    )
-    jest.mock('@react-oauth/google', () => ({ GoogleLogin: GoogleLoginError }))
-    // Re-import Login to use the new mock
-    const LoginWithError = require('../components/Login').default
+    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
+    mockShouldError = true; // Configure mock to throw an error
+
     render(
       <AuthProvider>
-        <LoginWithError />
+        <Login />
       </AuthProvider>
     )
     const button = screen.getByRole('button', { name: /Sign in with Google/i })
