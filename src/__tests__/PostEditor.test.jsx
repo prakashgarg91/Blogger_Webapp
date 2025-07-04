@@ -1,9 +1,11 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
+jest.mock('../services/geminiApi')
+jest.mock('../services/perplexityApi')
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import PostEditor from '../components/PostEditor'
 import { AuthProvider } from '../context/AuthContext'
+import PostEditor from '../components/PostEditor'
 
 jest.mock('react-quill', () => {
   const ReactQuill = ({ value, onChange }) => (

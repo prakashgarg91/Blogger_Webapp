@@ -43,5 +43,5 @@
     "jest-environment-jsdom": "^30.0.4",
     "vite": "^4.2.0",
     "dotenv": "^16.4.5"
-  },
   }
+}

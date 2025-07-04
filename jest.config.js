@@ -1,7 +1,7 @@
 export default {
   testEnvironment: 'jsdom',
   moduleFileExtensions: ['js', 'jsx'],
-  setupFilesAfterEnv: ['@testing-library/jest-dom'],
+  setupFilesAfterEnv: ['@testing-library/jest-dom', './jest.setup.js'],
   transform: {
     '^.+\\.(js|jsx)$': 'babel-jest',
   },

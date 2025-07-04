@@ -1,30 +1,20 @@
 /* eslint-disable react/prop-types */
+jest.mock('../utils/googleOAuth')
 import React from 'react'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { AuthProvider } from '../context/AuthContext'
-
-// Mock GoogleLogin to trigger onError
-jest.mock('@react-oauth/google', () => ({
-  GoogleLogin: ({ onError }) => (
-    <button onClick={() => onError()}>Sign in with Google</button>
-  )
-}))
-
-const Login = require('../components/Login').default
+import Login from '../components/Login'
 
 describe('Login (error case)', () => {
-  it('shows alert on Google login error', () => {
-    const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {})
+  it('renders Google login link', () => {
     render(
-      <AuthProvider>
-        <Login />
-      </AuthProvider>
+      <MemoryRouter>
+        <AuthProvider>
+          <Login />
+        </AuthProvider>
+      </MemoryRouter>
     )
-    const button = screen.getByRole('button', { name: /Sign in with Google/i })
-    act(() => {
-      button.click()
-    })
-    expect(alertSpy).toHaveBeenCalledWith('Login Failed')
-    alertSpy.mockRestore()
+    expect(screen.getByRole('link', { name: /Sign in with Google/i })).toBeInTheDocument()
   })
 })

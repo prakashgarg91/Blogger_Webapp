@@ -14,6 +14,6 @@ describe('Header', () => {
       </MemoryRouter>
     )
     expect(screen.getByRole('link', { name: /Blogger Manager/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Blogs/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Health Check/i })).toBeInTheDocument()
   })
 })

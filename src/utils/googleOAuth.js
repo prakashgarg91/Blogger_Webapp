@@ -1,5 +1,5 @@
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-const REDIRECT_URI = "http://localhost:5173";
+const REDIRECT_URI = window.location.origin;
 const SCOPE = "https://www.googleapis.com/auth/blogger";
 const RESPONSE_TYPE = "token";
 

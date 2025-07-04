@@ -1,4 +1,5 @@
 
+import React from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Header from './components/Header'
 
@@ -11,7 +12,8 @@ import PageList from './components/PageList'
 import PageEditor from './components/PageEditor'
 import HealthCheck from './components/HealthCheck'
 import Login from './components/Login'
-import { AuthProvider, useAuth } from './context/AuthContext'
+import { AuthProvider } from './context/AuthContext'
+import { useAuth } from './hooks/useAuth'
 import './App.css'
 
 function AppContent() {

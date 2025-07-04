@@ -4,7 +4,7 @@ import 'react-quill/dist/quill.snow.css'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
-import { geminiApi } from '../services/geminiApi'
+import { geminiApi, GEMINI_MODELS } from '../services/geminiApi'
 import { perplexityApi } from '../services/perplexityApi'
 
 export default function PostEditor() {
@@ -14,25 +14,52 @@ export default function PostEditor() {
   const [title, setTitle] = useState('')
   const [summary, setSummary] = useState('')
   const [content, setContent] = useState('')
+  const [labels, setLabels] = useState([]) // Add labels state
+  const [location, setLocation] = useState('') // Add location state
   const [published, setPublished] = useState('') // For scheduled posts
   const [loading, setLoading] = useState(!!postId)
   const [geminiPrompt, setGeminiPrompt] = useState('')
+  const [selectedModel, setSelectedModel] = useState(geminiApi.getSelectedModel()) // Add model selection state
   const [perplexityQuery, setPerplexityQuery] = useState('')
   const [generatingContent, setGeneratingContent] = useState(false)
+  const [generatingLabels, setGeneratingLabels] = useState(false) // Add labels generation state
+  const [generatingLocation, setGeneratingLocation] = useState(false) // Add location generation state
   const [searchingContent, setSearchingContent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
+  const [autoSaveStatus, setAutoSaveStatus] = useState('') // Add auto-save status
 
   useEffect(() => {
     if (postId) {
       bloggerApi.getPost(blogId, postId, accessToken).then(post => {
         setTitle(post.title)
-        setContent(post.content)
+        
+        // Extract summary from HTML comment if exists
+        let contentToSet = post.content
+        const summaryMatch = post.content.match(/<!-- Summary: (.*?) -->\n/)
+        if (summaryMatch) {
+          setSummary(summaryMatch[1])
+          contentToSet = post.content.replace(/<!-- Summary: .*? -->\n/, '')
+        }
+        setContent(contentToSet)
+        
+        // Extract location from labels and regular labels
+        const allLabels = post.labels || []
+        const locationLabels = allLabels.filter(label => label.startsWith('Location:'))
+        const regularLabels = allLabels.filter(label => !label.startsWith('Location:'))
+        
+        setLabels(regularLabels)
+        
+        if (locationLabels.length > 0) {
+          setLocation(locationLabels[0].replace('Location:', ''))
+        }
+        
         if (post.published) {
           // Convert ISO string to YYYY-MM-DDTHH:mm for datetime-local input
           setPublished(new Date(post.published).toISOString().slice(0, 16))
         }
+        
         setLoading(false)
       })
     }
@@ -41,7 +68,7 @@ export default function PostEditor() {
   const handleGenerateContent = async () => {
     setGeneratingContent(true)
     try {
-      const generatedText = await geminiApi.generateContent(geminiPrompt)
+      const generatedText = await geminiApi.generateContent(geminiPrompt, selectedModel)
       setContent(prevContent => prevContent + generatedText)
       setSuccessMessage('Content generated successfully!')
     } catch (error) {
@@ -55,7 +82,7 @@ export default function PostEditor() {
   const handleGenerateTitle = async () => {
     setGeneratingContent(true)
     try {
-      const generatedTitle = await geminiApi.generateContent(`Generate a concise and engaging blog post title for the following content: ${content.substring(0, 500)}...`)
+      const generatedTitle = await geminiApi.generateContent(`Generate a concise and engaging blog post title for the following content: ${content.substring(0, 500)}...`, selectedModel)
       setTitle(generatedTitle.replace(/"/g, '')) // Remove quotes if Gemini adds them
       setSuccessMessage('Title generated successfully!')
     } catch (error) {
@@ -69,7 +96,7 @@ export default function PostEditor() {
   const handleGenerateSummary = async () => {
     setGeneratingContent(true)
     try {
-      const generatedSummary = await geminiApi.generateContent(`Generate a brief and SEO-friendly summary for the following blog post content: ${content.substring(0, 1000)}...`)
+      const generatedSummary = await geminiApi.generateContent(`Generate a brief and SEO-friendly summary for the following blog post content: ${content.substring(0, 1000)}...`, selectedModel)
       setSummary(generatedSummary.replace(/"/g, '')) // Remove quotes if Gemini adds them
       setSuccessMessage('Summary generated successfully!')
     } catch (error) {
@@ -94,40 +121,168 @@ export default function PostEditor() {
     }
   }
 
+  const handleGenerateLabels = async () => {
+    setGeneratingLabels(true)
+    try {
+      const prompt = `Analyze the following blog post content and generate 3-6 relevant tags/labels that would be appropriate for categorizing this content. Return only the labels separated by commas, no additional text:
+
+Title: ${title}
+Content: ${content.substring(0, 1500)}...`
+      
+      const generatedLabels = await geminiApi.generateContent(prompt, selectedModel)
+      const labelArray = generatedLabels.split(',').map(label => label.trim()).filter(label => label.length > 0)
+      setLabels(prevLabels => [...new Set([...prevLabels, ...labelArray])]) // Merge with existing, remove duplicates
+      setSuccessMessage('Labels generated successfully!')
+    } catch (error) {
+      console.error('Error generating labels:', error)
+      setError('Failed to generate labels. Please check the console for details.')
+    } finally {
+      setGeneratingLabels(false)
+    }
+  }
+
+  const handleGenerateLocation = async () => {
+    setGeneratingLocation(true)
+    try {
+      const prompt = `Analyze the following blog post content and identify any geographic locations, places, cities, countries, or regions mentioned. If locations are found, return the most relevant primary location. If no specific location is mentioned, return "Global" or suggest a relevant location based on the content context. Return only the location name, no additional text:
+
+Title: ${title}
+Content: ${content.substring(0, 1500)}...`
+      
+      const generatedLocation = await geminiApi.generateContent(prompt, selectedModel)
+      setLocation(generatedLocation.trim())
+      setSuccessMessage('Location detected successfully!')
+    } catch (error) {
+      console.error('Error generating location:', error)
+      setError('Failed to generate location. Please check the console for details.')
+    } finally {
+      setGeneratingLocation(false)
+    }
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
     setError(null)
     setSuccessMessage(null)
     try {
-      const post = { title, content, labels: [], customMetaData: [] }
+      const post = { 
+        title, 
+        content, 
+        labels: labels // Blogger API supports labels array
+      }
+      
+      // Add summary to content as HTML comment for storage (since customMetaData is not supported)
+      if (summary) {
+        post.content = `<!-- Summary: ${summary} -->\n${content}`
+      }
+      
+      // Add location as a label if it exists (since location field is not supported as string)
+      if (location) {
+        post.labels = [...labels, `Location:${location}`]
+      }
+      
       if (published) {
         post.published = new Date(published).toISOString()
-      }
-      if (summary) {
-        post.customMetaData.push({ key: 'summary', value: summary })
       }
       if (postId) {
         await bloggerApi.updatePost(blogId, postId, post, accessToken)
         setSuccessMessage('Post updated successfully!')
       } else {
-        await bloggerApi.createPost(blogId, post, accessToken)
+        const newPost = await bloggerApi.createPost(blogId, post, accessToken)
         setSuccessMessage('Post created successfully!')
+        // Clear the draft after successful save
+        localStorage.removeItem(`draft_${blogId}_new`)
+        // Optionally navigate to the new post or update the URL
+        // navigate(`/blog/${blogId}/posts/${newPost.id}`)
       }
-      // navigate(`/blog/${blogId}/posts`) // Consider if you want to navigate immediately or show success message
     } catch (err) {
       console.error('Error submitting post:', err)
-      setError('Failed to save post. Please try again.')
+      let errorMessage = 'Failed to save post. Please try again.'
+      
+      // Provide more specific error messages
+      if (err.response) {
+        if (err.response.status === 401) {
+          errorMessage = 'Authentication failed. Please log in again.'
+        } else if (err.response.status === 403) {
+          errorMessage = 'You do not have permission to perform this action.'
+        } else if (err.response.status === 404) {
+          errorMessage = 'Blog or post not found. Please check your URL.'
+        } else if (err.response.data && err.response.data.error) {
+          errorMessage = `Error: ${err.response.data.error.message}`
+        }
+      } else if (err.message) {
+        errorMessage = `Network error: ${err.message}`
+      }
+      
+      setError(errorMessage)
     } finally {
       setSubmitting(false)
     }
   }
 
+  // Auto-save functionality
+  useEffect(() => {
+    if (!title && !content) return // Don't auto-save empty forms
+    
+    const autoSaveTimer = setTimeout(() => {
+      if (title || content) {
+        setAutoSaveStatus('Auto-saving...')
+        // Save to localStorage as draft
+        const draftData = {
+          title,
+          summary,
+          content,
+          labels,
+          location,
+          published,
+          timestamp: Date.now()
+        }
+        localStorage.setItem(`draft_${blogId}_${postId || 'new'}`, JSON.stringify(draftData))
+        setAutoSaveStatus('Draft saved')
+        setTimeout(() => setAutoSaveStatus(''), 2000)
+      }
+    }, 3000) // Auto-save after 3 seconds of inactivity
+
+    return () => clearTimeout(autoSaveTimer)
+  }, [title, summary, content, labels, location, published, blogId, postId])
+
+  // Load draft on component mount
+  useEffect(() => {
+    if (!postId) { // Only load draft for new posts
+      const draftKey = `draft_${blogId}_new`
+      const savedDraft = localStorage.getItem(draftKey)
+      if (savedDraft) {
+        try {
+          const draftData = JSON.parse(savedDraft)
+          const shouldLoadDraft = window.confirm(
+            'A draft was found for this post. Would you like to restore it?'
+          )
+          if (shouldLoadDraft) {
+            setTitle(draftData.title || '')
+            setSummary(draftData.summary || '')
+            setContent(draftData.content || '')
+            setLabels(draftData.labels || [])
+            setLocation(draftData.location || '')
+            setPublished(draftData.published || '')
+          }
+        } catch (error) {
+          console.error('Error loading draft:', error)
+        }
+      }
+    }
+  }, [blogId, postId])
+
   if (loading) return <div className="text-center text-lg">Loading post...</div>
 
   return (
     <form onSubmit={handleSubmit} className="max-w-2xl mx-auto p-6 bg-white rounded-lg shadow-md">
-      <h2 className="text-3xl font-bold mb-6 text-gray-800">{postId ? 'Edit Post' : 'New Post'}</h2>
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-3xl font-bold text-gray-800">{postId ? 'Edit Post' : 'New Post'}</h2>
+        {autoSaveStatus && (
+          <span className="text-sm text-gray-500 italic">{autoSaveStatus}</span>
+        )}
+      </div>
       {successMessage && (
         <div className="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative mb-4" role="alert">
           {successMessage}
@@ -173,9 +328,93 @@ export default function PostEditor() {
         </button>
       </div>
 
+      {/* Labels Management */}
+      <div className="mb-4">
+        <label htmlFor="labels" className="block text-gray-700 text-sm font-bold mb-2">Labels/Tags</label>
+        <div className="flex flex-wrap gap-2 mb-2">
+          {labels.map((label, index) => (
+            <span
+              key={index}
+              className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800"
+            >
+              {label}
+              <button
+                type="button"
+                onClick={() => setLabels(labels.filter((_, i) => i !== index))}
+                className="ml-2 text-blue-600 hover:text-blue-800"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+        <input
+          id="labels"
+          className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+          placeholder="Add a label and press Enter"
+          onKeyPress={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              const newLabel = e.target.value.trim()
+              if (newLabel && !labels.includes(newLabel)) {
+                setLabels([...labels, newLabel])
+                e.target.value = ''
+              }
+            }
+          }}
+        />
+        <button
+          type="button"
+          onClick={handleGenerateLabels}
+          className="mt-2 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline mr-2"
+          disabled={generatingLabels}
+        >
+          {generatingLabels ? 'Generating...' : 'Generate Labels (AI)'}
+        </button>
+        <span className="text-xs text-gray-600">Press Enter to add manual labels, or use AI to generate relevant tags</span>
+      </div>
+
+      {/* Location Management */}
+      <div className="mb-4">
+        <label htmlFor="location" className="block text-gray-700 text-sm font-bold mb-2">Location (Optional)</label>
+        <input
+          id="location"
+          className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+          placeholder="Location (e.g., New York, Paris, etc.)"
+          value={location}
+          onChange={e => setLocation(e.target.value)}
+        />
+        <button
+          type="button"
+          onClick={handleGenerateLocation}
+          className="mt-2 bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+          disabled={generatingLocation}
+        >
+          {generatingLocation ? 'Detecting...' : 'Detect Location (AI)'}
+        </button>
+      </div>
+
       {/* Gemini API Integration */}
       <div className="mb-4">
         <label htmlFor="gemini-prompt" className="block text-gray-700 text-sm font-bold mb-2">Generate Content (Gemini)</label>
+        
+        {/* Model Selection */}
+        <div className="mb-3">
+          <label htmlFor="gemini-model" className="block text-gray-600 text-xs font-medium mb-1">AI Model</label>
+          <select
+            id="gemini-model"
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 text-sm leading-tight focus:outline-none focus:shadow-outline"
+            value={selectedModel}
+            onChange={e => setSelectedModel(e.target.value)}
+          >
+            {Object.entries(GEMINI_MODELS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <input
           id="gemini-prompt"
           className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline mb-2"
@@ -223,6 +462,26 @@ export default function PostEditor() {
           value={published}
           onChange={e => setPublished(e.target.value)}
         />
+      </div>
+
+      <div className="mb-4">
+        <label htmlFor="model" className="block text-gray-700 text-sm font-bold mb-2">Select Model</label>
+        <select
+          id="model"
+          value={selectedModel}
+          onChange={e => {
+            const model = e.target.value
+            setSelectedModel(model)
+            geminiApi.setSelectedModel(model) // Update the selected model in Gemini API
+          }}
+          className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+        >
+          {Object.entries(GEMINI_MODELS).map(([key, model]) => (
+            <option key={key} value={key}>
+              {model.name}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="mb-6">
