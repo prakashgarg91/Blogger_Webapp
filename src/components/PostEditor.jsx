@@ -189,7 +189,7 @@ Content: ${content.substring(0, 1500)}...`
         await bloggerApi.updatePost(blogId, postId, post, accessToken)
         setSuccessMessage('Post updated successfully!')
       } else {
-        const newPost = await bloggerApi.createPost(blogId, post, accessToken)
+        await bloggerApi.createPost(blogId, post, accessToken)
         setSuccessMessage('Post created successfully!')
         // Clear the draft after successful save
         localStorage.removeItem(`draft_${blogId}_new`)

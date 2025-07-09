@@ -1,4 +1,3 @@
-/* eslint-disable react/prop-types */
 jest.mock('../utils/googleOAuth')
 import React from 'react'
 import { render, screen } from '@testing-library/react'

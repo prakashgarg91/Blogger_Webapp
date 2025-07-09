@@ -9,7 +9,8 @@ jest.mock('../services/bloggerApi', () => ({
     getBlogPosts: jest.fn(() => Promise.resolve([
       { id: '1', title: 'Test Post 1' },
       { id: '2', title: 'Test Post 2' }
-    ]))
+    ])),
+    getPostComments: jest.fn(() => Promise.resolve([]))
   }
 }))
 

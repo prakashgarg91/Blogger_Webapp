@@ -1,6 +1,8 @@
 /* eslint-env node */
-const axios = require('axios')
-require('dotenv').config()
+import axios from 'axios'
+import * as dotenv from 'dotenv'
+
+dotenv.config()
 
 const VITE_GEMINI_API_KEY = process.env.VITE_GEMINI_API_KEY
 const VITE_PERPLEXITY_API_KEY = process.env.VITE_PERPLEXITY_API_KEY
