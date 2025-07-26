@@ -29,20 +29,22 @@ function AppContent() {
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
-      <main className="container mx-auto px-4 py-8">
-        <Routes>
-          <Route path="/" element={<BlogList />} />
-          
-          <Route path="/blog/:blogId/posts" element={<PostList />} />
-          <Route path="/blog/:blogId/post/new" element={<PostEditor />} />
-          <Route path="/blog/:blogId/post/:postId/edit" element={<PostEditor />} />
-          <Route path="/blog/:blogId/settings" element={<BlogSettings />} />
-          <Route path="/blog/:blogId/post/:postId/comments" element={<CommentModeration />} />
-          <Route path="/blog/:blogId/pages" element={<PageList />} />
-          <Route path="/blog/:blogId/page/new" element={<PageEditor />} />
-          <Route path="/blog/:blogId/page/:pageId/edit" element={<PageEditor />} />
-          <Route path="/health-check" element={<HealthCheck />} />
-        </Routes>
+      <main className="container mx-auto px-6 py-8">
+        <div className="fade-in">
+          <Routes>
+            <Route path="/" element={<BlogList />} />
+            
+            <Route path="/blog/:blogId/posts" element={<PostList />} />
+            <Route path="/blog/:blogId/post/new" element={<PostEditor />} />
+            <Route path="/blog/:blogId/post/:postId/edit" element={<PostEditor />} />
+            <Route path="/blog/:blogId/settings" element={<BlogSettings />} />
+            <Route path="/blog/:blogId/post/:postId/comments" element={<CommentModeration />} />
+            <Route path="/blog/:blogId/pages" element={<PageList />} />
+            <Route path="/blog/:blogId/page/new" element={<PageEditor />} />
+            <Route path="/blog/:blogId/page/:pageId/edit" element={<PageEditor />} />
+            <Route path="/health-check" element={<HealthCheck />} />
+          </Routes>
+        </div>
       </main>
     </div>
   )

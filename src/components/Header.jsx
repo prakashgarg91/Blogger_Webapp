@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { LogOut } from 'lucide-react'
+import { LogOut, Settings, FileText, BookOpen, Activity } from 'lucide-react'
 
 export default function Header() {
   const { user, setAccessToken } = useAuth()
@@ -14,36 +14,72 @@ export default function Header() {
   }
 
   return (
-    <header className="bg-gradient-to-r from-blue-600 to-blue-800 shadow-lg">
-      <div className="container mx-auto px-4 py-4 flex justify-between items-center text-white">
-        <Link to="/" className="text-2xl font-extrabold tracking-tight">Blogger Manager</Link>
-        <nav className="flex items-center">
-          {blogId && (
-            <>
-              <Link to={`/blog/${blogId}/posts`} className="text-white hover:underline mr-4">
-                Posts
-              </Link>
-              <Link to={`/blog/${blogId}/pages`} className="text-white hover:underline mr-4">
-                Pages
-              </Link>
-              <Link to={`/blog/${blogId}/settings`} className="text-white hover:underline mr-4">
-                Blog Settings
-              </Link>
-            </>
-          )}
-          <Link to="/health-check" className="text-white hover:underline mr-4">
-            Health Check
+    <header className="professional-header">
+      <div className="container mx-auto px-6 py-4">
+        <div className="flex justify-between items-center">
+          {/* Brand */}
+          <Link 
+            to="/" 
+            className="navbar-brand text-white text-2xl font-bold tracking-tight hover:text-blue-100"
+          >
+            📝 Blogger Manager Pro
           </Link>
-          {user && (
-            <span className="mr-4">Welcome, {user.displayName}</span>
-          )}
-          {user && (
-            <button onClick={handleLogout} className="flex items-center text-red-600 hover:underline">
-              <LogOut className="mr-1 h-5 w-5" />
-              Logout
-            </button>
-          )}
-        </nav>
+
+          {/* Navigation */}
+          <nav className="flex items-center space-x-6">
+            {blogId && (
+              <>
+                <Link 
+                  to={`/blog/${blogId}/posts`} 
+                  className="flex items-center text-white hover:text-blue-100 transition-colors duration-200 font-medium"
+                >
+                  <FileText className="mr-2 h-4 w-4" />
+                  Posts
+                </Link>
+                <Link 
+                  to={`/blog/${blogId}/pages`} 
+                  className="flex items-center text-white hover:text-blue-100 transition-colors duration-200 font-medium"
+                >
+                  <BookOpen className="mr-2 h-4 w-4" />
+                  Pages
+                </Link>
+                <Link 
+                  to={`/blog/${blogId}/settings`} 
+                  className="flex items-center text-white hover:text-blue-100 transition-colors duration-200 font-medium"
+                >
+                  <Settings className="mr-2 h-4 w-4" />
+                  Settings
+                </Link>
+              </>
+            )}
+            <Link 
+              to="/health-check" 
+              className="flex items-center text-white hover:text-blue-100 transition-colors duration-200 font-medium"
+            >
+              <Activity className="mr-2 h-4 w-4" />
+              Health Check
+            </Link>
+          </nav>
+
+          {/* User Info & Logout */}
+          <div className="flex items-center space-x-4">
+            {user && (
+              <div className="flex items-center space-x-4">
+                <div className="text-white text-sm">
+                  <span className="text-blue-100">Welcome,</span>
+                  <span className="font-semibold ml-1">{user.name || user.displayName}</span>
+                </div>
+                <button 
+                  onClick={handleLogout} 
+                  className="flex items-center bg-white bg-opacity-20 hover:bg-opacity-30 text-white px-3 py-2 rounded-lg transition-all duration-200 font-medium"
+                >
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Logout
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </header>
   )
