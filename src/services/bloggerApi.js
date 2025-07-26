@@ -3,8 +3,24 @@ import axios from 'axios'
 // Blogger API base URL
 const BASE_URL = 'https://www.googleapis.com/blogger/v3'
 
+// Check if we're in demo mode
+const isDemoMode = (accessToken) => {
+  return accessToken === 'demo-token' || import.meta.env.VITE_USE_MOCK_API === 'true'
+}
+
+// Dynamically import mock API when needed
+const getMockApi = async () => {
+  const mockModule = await import('./__mocks__/bloggerApi.js')
+  return mockModule.bloggerApi
+}
+
 export const bloggerApi = {
   getUserBlogs: async (accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.getUserBlogs()
+    }
+    
     try {
       const res = await axios.get(`${BASE_URL}/users/self/blogs`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -16,6 +32,11 @@ export const bloggerApi = {
     }
   },
   getBlogPosts: async (blogId, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.getBlogPosts(blogId)
+    }
+    
     try {
       const res = await axios.get(`${BASE_URL}/blogs/${blogId}/posts`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -27,6 +48,11 @@ export const bloggerApi = {
     }
   },
   getPost: async (blogId, postId, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.getPost(blogId, postId)
+    }
+    
     try {
       const res = await axios.get(`${BASE_URL}/blogs/${blogId}/posts/${postId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -38,6 +64,11 @@ export const bloggerApi = {
     }
   },
   createPost: async (blogId, post, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.createPost(blogId, post)
+    }
+    
     try {
       const res = await axios.post(`${BASE_URL}/blogs/${blogId}/posts`, post, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -49,6 +80,11 @@ export const bloggerApi = {
     }
   },
   updatePost: async (blogId, postId, post, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.updatePost(blogId, postId, post)
+    }
+    
     try {
       const res = await axios.put(`${BASE_URL}/blogs/${blogId}/posts/${postId}`, post, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -60,6 +96,11 @@ export const bloggerApi = {
     }
   },
   deletePost: async (blogId, postId, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.deletePost(blogId, postId)
+    }
+    
     try {
       await axios.delete(`${BASE_URL}/blogs/${blogId}/posts/${postId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -70,6 +111,11 @@ export const bloggerApi = {
     }
   },
   getBlog: async (blogId, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.getBlog(blogId)
+    }
+    
     try {
       const res = await axios.get(`${BASE_URL}/blogs/${blogId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -81,6 +127,11 @@ export const bloggerApi = {
     }
   },
   updateBlog: async (blogId, blog, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.updateBlog(blogId, blog)
+    }
+    
     try {
       const res = await axios.put(`${BASE_URL}/blogs/${blogId}`, blog, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -92,6 +143,11 @@ export const bloggerApi = {
     }
   },
   getPostComments: async (blogId, postId, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.getPostComments(blogId, postId)
+    }
+    
     try {
       const res = await axios.get(`${BASE_URL}/blogs/${blogId}/posts/${postId}/comments`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -103,6 +159,11 @@ export const bloggerApi = {
     }
   },
   updateComment: async (blogId, postId, commentId, comment, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.updateComment(blogId, postId, commentId, comment)
+    }
+    
     try {
       const res = await axios.put(`${BASE_URL}/blogs/${blogId}/posts/${postId}/comments/${commentId}`, comment, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -114,6 +175,11 @@ export const bloggerApi = {
     }
   },
   deleteComment: async (blogId, postId, commentId, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.deleteComment(blogId, postId, commentId)
+    }
+    
     try {
       await axios.delete(`${BASE_URL}/blogs/${blogId}/posts/${postId}/comments/${commentId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -124,6 +190,11 @@ export const bloggerApi = {
     }
   },
   getBlogPages: async (blogId, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.getBlogPages(blogId)
+    }
+    
     try {
       const res = await axios.get(`${BASE_URL}/blogs/${blogId}/pages`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -135,6 +206,11 @@ export const bloggerApi = {
     }
   },
   getPage: async (blogId, pageId, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.getPage(blogId, pageId)
+    }
+    
     try {
       const res = await axios.get(`${BASE_URL}/blogs/${blogId}/pages/${pageId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -146,6 +222,11 @@ export const bloggerApi = {
     }
   },
   createPage: async (blogId, page, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.createPage(blogId, page)
+    }
+    
     try {
       const res = await axios.post(`${BASE_URL}/blogs/${blogId}/pages`, page, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -157,6 +238,11 @@ export const bloggerApi = {
     }
   },
   updatePage: async (blogId, pageId, page, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.updatePage(blogId, pageId, page)
+    }
+    
     try {
       const res = await axios.put(`${BASE_URL}/blogs/${blogId}/pages/${pageId}`, page, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -168,6 +254,11 @@ export const bloggerApi = {
     }
   },
   deletePage: async (blogId, pageId, accessToken) => {
+    if (isDemoMode(accessToken)) {
+      const mockApi = await getMockApi()
+      return mockApi.deletePage(blogId, pageId)
+    }
+    
     try {
       await axios.delete(`${BASE_URL}/blogs/${blogId}/pages/${pageId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
