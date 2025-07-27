@@ -3,7 +3,8 @@ import { useParams, Link } from 'react-router-dom'
 import { Trash2 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
-import { geminiApi } from '../services/geminiApi'
+import aiService from '../services/aiService'
+import AIModelSelector from './AIModelSelector'
 
 export default function PostList() {
   const { blogId } = useParams()
@@ -32,6 +33,7 @@ export default function PostList() {
   const [aiUpdatingLabels, setAiUpdatingLabels] = useState(false)
   const [aiUpdatingLocation, setAiUpdatingLocation] = useState(false)
   const [aiGeneratingDescriptions, setAiGeneratingDescriptions] = useState(false)
+  const [selectedModel, setSelectedModel] = useState(aiService.getSelectedModel())
 
   useEffect(() => {
     async function fetchPosts() {
@@ -384,7 +386,7 @@ export default function PostList() {
 Title: ${postToUpdate.title}
 Content: ${postToUpdate.content.substring(0, 1500)}...`
           
-          const aiLabels = await geminiApi.generateContent(prompt)
+          const aiLabels = await aiService.generateContent(prompt, selectedModel)
           const labelArray = aiLabels.split(',').map(label => label.trim()).filter(label => label.length > 0)
           
           // Merge with existing labels, keeping unique ones
@@ -454,7 +456,7 @@ Content: ${postToUpdate.content.substring(0, 1500)}...`
 Title: ${postToUpdate.title}
 Content: ${postToUpdate.content.substring(0, 1500)}...`
           
-          const aiLocation = await geminiApi.generateContent(prompt)
+          const aiLocation = await aiService.generateContent(prompt, selectedModel)
           const detectedLocation = aiLocation.trim()
           
           if (detectedLocation && detectedLocation !== 'Global') {
@@ -533,7 +535,7 @@ Content: ${postToUpdate.content.substring(0, 1500)}...`
 Title: ${postToUpdate.title}
 Content: ${postToUpdate.content.substring(0, 1000)}...`
           
-          const aiDescription = await geminiApi.generateContent(prompt)
+          const aiDescription = await aiService.generateContent(prompt, selectedModel)
           const generatedDescription = aiDescription.trim()
           
           // Add description as HTML comment to content (since customMetaData is not supported)
@@ -804,6 +806,17 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
                   <h3 className="text-lg font-semibold text-purple-800">AI-Powered Bulk Operations</h3>
                   <p className="text-sm text-purple-600">Intelligent automation for your content</p>
                 </div>
+              </div>
+              
+              {/* AI Model Selection */}
+              <div className="mb-4">
+                <AIModelSelector 
+                  onModelChange={(model) => {
+                    setSelectedModel(model)
+                    aiService.setSelectedModel(model)
+                  }}
+                  className="w-full"
+                />
               </div>
               
               <div className="space-y-4">

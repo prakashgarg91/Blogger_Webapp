@@ -4,6 +4,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import PostList from '../components/PostList'
 import { AuthProvider } from '../context/AuthContext'
 
+jest.mock('../services/aiService')
+
 jest.mock('../services/bloggerApi', () => ({
   bloggerApi: {
     getBlogPosts: jest.fn(() => Promise.resolve([
@@ -11,19 +13,6 @@ jest.mock('../services/bloggerApi', () => ({
       { id: '2', title: 'Test Post 2' }
     ])),
     getPostComments: jest.fn(() => Promise.resolve([]))
-  }
-}))
-
-jest.mock('../services/geminiApi', () => ({
-  geminiApi: {
-    generateContent: jest.fn(() => Promise.resolve('mocked AI content')),
-    getSelectedModel: jest.fn(() => 'gemini-1.5-flash'),
-    setSelectedModel: jest.fn(),
-    getAvailableModels: jest.fn(() => ({
-      'gemini-1.5-flash': 'Gemini 1.5 Flash (Fast & Efficient)',
-      'gemini-1.5-pro': 'Gemini 1.5 Pro (High Quality)',
-      'gemini-1.0-pro': 'Gemini 1.0 Pro (Stable)',
-    }))
   }
 }))
 

@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
-import { geminiApi, GEMINI_MODELS } from '../services/geminiApi'
+import aiService from '../services/aiService'
+import AIModelSelector from './AIModelSelector'
 
 export default function BlogSettings() {
   const { blogId } = useParams()
@@ -10,7 +11,7 @@ export default function BlogSettings() {
   const [blogTitle, setBlogTitle] = useState('')
   const [blogDescription, setBlogDescription] = useState('')
   const [isPrivate, setIsPrivate] = useState(false)
-  const [selectedGeminiModel, setSelectedGeminiModel] = useState(geminiApi.getSelectedModel())
+  const [selectedGeminiModel, setSelectedGeminiModel] = useState(aiService.getSelectedModel())
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
@@ -48,7 +49,7 @@ export default function BlogSettings() {
       await bloggerApi.updateBlog(blogId, updatedBlog, accessToken)
       
       // Update Gemini model selection
-      geminiApi.setSelectedModel(selectedGeminiModel)
+      aiService.setSelectedModel(selectedGeminiModel)
       
       setSuccess('Blog settings and AI model preferences updated successfully!')
     } catch (err) {
@@ -103,23 +104,16 @@ export default function BlogSettings() {
       </div>
 
       <div className="mb-6">
-        <label htmlFor="geminiModel" className="block text-gray-700 text-sm font-bold mb-2">
+        <label className="block text-gray-700 text-sm font-bold mb-2">
           AI Content Generation Model
         </label>
-        <select
-          id="geminiModel"
-          className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-          value={selectedGeminiModel}
-          onChange={e => setSelectedGeminiModel(e.target.value)}
-        >
-          {Object.entries(GEMINI_MODELS).map(([key, label]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <AIModelSelector 
+          onModelChange={setSelectedGeminiModel}
+          showLabel={false}
+          className="w-full"
+        />
         <p className="text-xs text-gray-600 mt-1">
-          Choose the AI model for content generation and enhancement features.
+          Choose the AI model for content generation and enhancement features across all providers.
         </p>
       </div>
 

@@ -4,8 +4,8 @@ import 'react-quill/dist/quill.snow.css'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
-import { geminiApi, GEMINI_MODELS } from '../services/geminiApi'
-import { perplexityApi } from '../services/perplexityApi'
+import aiService from '../services/aiService'
+import AIModelSelector from './AIModelSelector'
 
 export default function PostEditor() {
   const { blogId, postId } = useParams()
@@ -19,7 +19,7 @@ export default function PostEditor() {
   const [published, setPublished] = useState('') // For scheduled posts
   const [loading, setLoading] = useState(!!postId)
   const [geminiPrompt, setGeminiPrompt] = useState('')
-  const [selectedModel, setSelectedModel] = useState(geminiApi.getSelectedModel()) // Add model selection state
+  const [selectedModel, setSelectedModel] = useState(aiService.getSelectedModel()) // Add model selection state
   const [perplexityQuery, setPerplexityQuery] = useState('')
   const [generatingContent, setGeneratingContent] = useState(false)
   const [generatingLabels, setGeneratingLabels] = useState(false) // Add labels generation state
@@ -74,7 +74,7 @@ export default function PostEditor() {
   const handleGenerateContent = async () => {
     setGeneratingContent(true)
     try {
-      const generatedText = await geminiApi.generateContent(geminiPrompt, selectedModel)
+      const generatedText = await aiService.generateContent(geminiPrompt, selectedModel)
       setContent(prevContent => prevContent + generatedText)
       setSuccessMessage('Content generated successfully!')
     } catch (error) {
@@ -88,7 +88,7 @@ export default function PostEditor() {
   const handleGenerateTitle = async () => {
     setGeneratingContent(true)
     try {
-      const generatedTitle = await geminiApi.generateContent(`Generate a concise and engaging blog post title for the following content: ${content.substring(0, 500)}...`, selectedModel)
+      const generatedTitle = await aiService.generateContent(`Generate a concise and engaging blog post title for the following content: ${content.substring(0, 500)}...`, selectedModel)
       setTitle(generatedTitle.replace(/"/g, '')) // Remove quotes if Gemini adds them
       setSuccessMessage('Title generated successfully!')
     } catch (error) {
@@ -102,7 +102,7 @@ export default function PostEditor() {
   const handleGenerateSummary = async () => {
     setGeneratingContent(true)
     try {
-      const generatedSummary = await geminiApi.generateContent(`Generate a brief and SEO-friendly summary for the following blog post content: ${content.substring(0, 1000)}...`, selectedModel)
+      const generatedSummary = await aiService.generateContent(`Generate a brief and SEO-friendly summary for the following blog post content: ${content.substring(0, 1000)}...`, selectedModel)
       setSummary(generatedSummary.replace(/"/g, '')) // Remove quotes if Gemini adds them
       setSuccessMessage('Summary generated successfully!')
     } catch (error) {
@@ -116,7 +116,7 @@ export default function PostEditor() {
   const handleSearchContent = async () => {
     setSearchingContent(true)
     try {
-      const searchResults = await perplexityApi.search(perplexityQuery)
+      const searchResults = await aiService.search(perplexityQuery, selectedModel)
       setContent(prevContent => prevContent + '\n\n--- Search Results ---\n' + searchResults)
       setSuccessMessage('Content searched successfully!')
     } catch (error) {
@@ -135,7 +135,7 @@ export default function PostEditor() {
 Title: ${title}
 Content: ${content.substring(0, 1500)}...`
       
-      const generatedLabels = await geminiApi.generateContent(prompt, selectedModel)
+      const generatedLabels = await aiService.generateContent(prompt, selectedModel)
       const labelArray = generatedLabels.split(',').map(label => label.trim()).filter(label => label.length > 0)
       setLabels(prevLabels => [...new Set([...prevLabels, ...labelArray])]) // Merge with existing, remove duplicates
       setSuccessMessage('Labels generated successfully!')
@@ -155,7 +155,7 @@ Content: ${content.substring(0, 1500)}...`
 Title: ${title}
 Content: ${content.substring(0, 1500)}...`
       
-      const generatedLocation = await geminiApi.generateContent(prompt, selectedModel)
+      const generatedLocation = await aiService.generateContent(prompt, selectedModel)
       setLocation(generatedLocation.trim())
       setSuccessMessage('Location detected successfully!')
     } catch (error) {
@@ -262,7 +262,7 @@ Make sure the content is:
 - Appropriate length (500-1500 words)
 - Include relevant examples or insights`
 
-        const response = await geminiApi.generateContent(prompt, selectedModel)
+        const response = await aiService.generateContent(prompt, selectedModel)
         
         // Parse the structured response
         const titleMatch = response.match(/TITLE:\s*(.+?)(?=\n|SUMMARY:)/s)
@@ -555,18 +555,11 @@ Make sure the content is:
         {/* Model Selection */}
         <div className="mb-3">
           <label htmlFor="gemini-model" className="block text-gray-600 text-xs font-medium mb-1">AI Model</label>
-          <select
-            id="gemini-model"
-            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 text-sm leading-tight focus:outline-none focus:shadow-outline"
-            value={selectedModel}
-            onChange={e => setSelectedModel(e.target.value)}
-          >
-            {Object.entries(GEMINI_MODELS).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <AIModelSelector 
+            onModelChange={setSelectedModel}
+            showLabel={false}
+            className="w-full"
+          />
         </div>
 
         <input
@@ -672,25 +665,13 @@ Make sure the content is:
         />
       </div>
 
-      <div className="mb-4">
-        <label htmlFor="model" className="block text-gray-700 text-sm font-bold mb-2">Select Model</label>
-        <select
-          id="model"
-          value={selectedModel}
-          onChange={e => {
-            const model = e.target.value
-            setSelectedModel(model)
-            geminiApi.setSelectedModel(model) // Update the selected model in Gemini API
-          }}
-          className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-        >
-          {Object.entries(GEMINI_MODELS).map(([key, model]) => (
-            <option key={key} value={key}>
-              {model.name}
-            </option>
-          ))}
-        </select>
-      </div>
+      <AIModelSelector 
+        onModelChange={(model) => {
+          setSelectedModel(model)
+          aiService.setSelectedModel(model)
+        }}
+        className="mb-4"
+      />
 
       <div className="mb-6">
         <label htmlFor="content" className="block text-gray-700 text-sm font-bold mb-2">Content</label>
