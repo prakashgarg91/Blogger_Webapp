@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PropTypes from 'prop-types';
 import { aiService, getModelsByCategory } from '../services/aiService';
 
 const AIModelSelector = ({ onModelChange, showLabel = true, className = '' }) => {
@@ -59,13 +60,14 @@ const AIModelSelector = ({ onModelChange, showLabel = true, className = '' }) =>
 
   return (
     <div className={className}>
-      {showLabel && (
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+      {Boolean(showLabel) && (
+        <label htmlFor="ai-model-select" className="block text-sm font-medium text-gray-700 mb-2">
           AI Model Selection
         </label>
       )}
       
       <select
+        id="ai-model-select"
         value={selectedModel}
         onChange={(e) => handleModelChange(e.target.value)}
         className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
@@ -81,10 +83,10 @@ const AIModelSelector = ({ onModelChange, showLabel = true, className = '' }) =>
         ))}
       </select>
       
-      {selectedModel && (
+      {Boolean(selectedModel) && (
         <div className="mt-2 text-xs text-gray-500">
           <div className="flex items-center justify-between">
-            <span>Provider: {modelsByCategory[Object.entries(modelsByCategory).find(([cat, models]) => 
+            <span>Provider: {modelsByCategory[Object.entries(modelsByCategory).find(([_cat, models]) => 
               Object.keys(models).includes(selectedModel))?.[0]]?.[selectedModel]?.category}</span>
             <span className="font-medium">{selectedModel}</span>
           </div>
@@ -92,6 +94,12 @@ const AIModelSelector = ({ onModelChange, showLabel = true, className = '' }) =>
       )}
     </div>
   );
+};
+
+AIModelSelector.propTypes = {
+  onModelChange: PropTypes.func,
+  showLabel: PropTypes.bool,
+  className: PropTypes.string,
 };
 
 export default AIModelSelector;

@@ -1,3 +1,3 @@
 export const perplexityApi = {
-  generateContent: async (prompt) => 'mocked perplexity content',
+  generateContent: async (_prompt) => 'mocked perplexity content',
 };

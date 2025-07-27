@@ -5,8 +5,8 @@ export const GEMINI_MODELS = {
 };
 
 export const geminiApi = {
-  generateContent: async (prompt, model = null) => 'mocked content',
+  generateContent: async (_prompt, _model = null) => 'mocked content',
   getSelectedModel: () => 'gemini-1.5-flash',
-  setSelectedModel: (model) => {},
+  setSelectedModel: (_model) => {},
   getAvailableModels: () => GEMINI_MODELS,
 };

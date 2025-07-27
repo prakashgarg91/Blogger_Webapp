@@ -1,4 +1,7 @@
 import axios from 'axios';
+import { errorHandler, AppError, ERROR_TYPES, ERROR_SEVERITY } from '../utils/errorHandler.js';
+import { apiRateLimiter } from '../utils/security.js';
+import { monitoring } from '../utils/monitoring.js';
 
 // AI Provider configurations
 const AI_PROVIDERS = {
@@ -163,14 +166,59 @@ export const setSelectedModel = (modelId) => {
 const providerApis = {
   [AI_PROVIDERS.GEMINI]: {
     generateContent: async (prompt, modelId) => {
-      const apiKey = API_KEYS[AI_PROVIDERS.GEMINI];
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${apiKey}`;
-      
-      const response = await axios.post(url, {
-        contents: [{ parts: [{ text: prompt }] }],
-      });
-      
-      return response.data.candidates[0].content.parts[0].text;
+      try {
+        const apiKey = API_KEYS[AI_PROVIDERS.GEMINI];
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${apiKey}`;
+        
+        const response = await axios.post(url, {
+          contents: [{ parts: [{ text: prompt }] }],
+        }, {
+          timeout: 30000, // 30 second timeout
+          headers: {
+            'Content-Type': 'application/json',
+          }
+        });
+        
+        if (!response.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          throw new AppError(
+            'Invalid response format from Gemini API',
+            ERROR_TYPES.API,
+            ERROR_SEVERITY.MEDIUM,
+            { response: response.data }
+          );
+        }
+        
+        return response.data.candidates[0].content.parts[0].text;
+      } catch (error) {
+        if (error.code === 'ECONNABORTED') {
+          throw new AppError(
+            'Request timed out. Please try again.',
+            ERROR_TYPES.NETWORK,
+            ERROR_SEVERITY.MEDIUM,
+            { provider: 'gemini', timeout: true }
+          );
+        }
+        
+        if (error.response?.status === 401) {
+          throw new AppError(
+            'Invalid API key for Gemini. Please check your configuration.',
+            ERROR_TYPES.AUTHENTICATION,
+            ERROR_SEVERITY.HIGH,
+            { provider: 'gemini', status: 401 }
+          );
+        }
+        
+        if (error.response?.status === 429) {
+          throw new AppError(
+            'Rate limit exceeded for Gemini API. Please wait before trying again.',
+            ERROR_TYPES.API,
+            ERROR_SEVERITY.MEDIUM,
+            { provider: 'gemini', rateLimited: true }
+          );
+        }
+        
+        throw error;
+      }
     }
   },
   
@@ -248,33 +296,113 @@ const providerApis = {
 export const aiService = {
   // Generate content using selected or specified model
   generateContent: async (prompt, modelId = null) => {
+    const startTime = performance.now();
+    
     try {
+      // Rate limiting check
+      if (!apiRateLimiter.isAllowed('ai_service')) {
+        throw new AppError(
+          'Too many requests. Please wait before making another request.',
+          ERROR_TYPES.API,
+          ERROR_SEVERITY.MEDIUM,
+          { rateLimited: true }
+        );
+      }
+
       const selectedModel = modelId || getSelectedModel();
       const model = AI_MODELS[selectedModel];
       
       if (!model) {
-        throw new Error(`Model ${selectedModel} not found`);
+        throw new AppError(
+          `AI model ${selectedModel} not found`,
+          ERROR_TYPES.VALIDATION,
+          ERROR_SEVERITY.MEDIUM,
+          { requestedModel: selectedModel, availableModels: Object.keys(AI_MODELS) }
+        );
       }
       
       if (!isProviderAvailable(model.provider)) {
-        throw new Error(`Provider ${model.provider} is not available (missing API key)`);
+        throw new AppError(
+          `AI provider ${model.provider} is not available. Please check your API configuration.`,
+          ERROR_TYPES.AUTHENTICATION,
+          ERROR_SEVERITY.HIGH,
+          { provider: model.provider, model: selectedModel }
+        );
       }
       
       const provider = providerApis[model.provider];
       if (!provider) {
-        throw new Error(`Provider ${model.provider} not implemented`);
+        throw new AppError(
+          `AI provider ${model.provider} not implemented`,
+          ERROR_TYPES.SYSTEM,
+          ERROR_SEVERITY.CRITICAL,
+          { provider: model.provider }
+        );
       }
       
-      return await provider.generateContent(prompt, selectedModel);
-    } catch (error) {
-      console.error('Error generating content:', error);
+      // Track the API call
+      monitoring.trackApiCall(
+        `ai/${model.provider}`,
+        'POST',
+        0, // Will be updated below
+        0, // Will be updated below
+        { model: selectedModel, provider: model.provider }
+      );
       
-      // Fallback to demo content if API fails
+      const result = await provider.generateContent(prompt, selectedModel);
+      const duration = performance.now() - startTime;
+      
+      // Track successful API call
+      monitoring.trackApiCall(
+        `ai/${model.provider}`,
+        'POST',
+        duration,
+        200,
+        { model: selectedModel, provider: model.provider, success: true }
+      );
+      
+      return result;
+    } catch (error) {
+      const duration = performance.now() - startTime;
+      
+      // Handle and track the error
+      const userMessage = errorHandler.handleError(error, {
+        operation: 'ai_content_generation',
+        model: modelId,
+        prompt: prompt?.substring(0, 100) + '...', // Truncated for privacy
+      });
+      
+      // Track failed API call
+      monitoring.trackApiCall(
+        `ai/${modelId || 'unknown'}`,
+        'POST',
+        duration,
+        error.response?.status || 0,
+        { 
+          model: modelId, 
+          success: false, 
+          error: error.message,
+          fallbackUsed: import.meta.env.VITE_USE_MOCK_API === 'true'
+        }
+      );
+      
+      // Fallback to demo content if API fails and mock is enabled
       if (import.meta.env.VITE_USE_MOCK_API === 'true') {
+        console.warn('Using fallback demo content due to API error');
+        monitoring.trackEvent('feature_usage', 'fallback_content_used', {
+          reason: 'api_error',
+          originalError: error.message
+        });
         return getDemoContent(prompt);
       }
       
-      throw error;
+      // Re-throw as AppError for consistent error handling
+      throw new AppError(
+        userMessage,
+        ERROR_TYPES.API,
+        ERROR_SEVERITY.MEDIUM,
+        { originalError: error.message }
+      );
     }
   },
   
