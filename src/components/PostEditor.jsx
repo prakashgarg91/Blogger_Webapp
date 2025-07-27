@@ -29,6 +29,12 @@ export default function PostEditor() {
   const [error, setError] = useState(null)
   const [successMessage, setSuccessMessage] = useState(null)
   const [autoSaveStatus, setAutoSaveStatus] = useState('') // Add auto-save status
+  
+  // AI Blog Post Generator states
+  const [blogTopic, setBlogTopic] = useState('')
+  const [blogFormat, setBlogFormat] = useState('')
+  const [blogInstructions, setBlogInstructions] = useState('')
+  const [generatingBlogPost, setGeneratingBlogPost] = useState(false)
 
   useEffect(() => {
     if (postId) {
@@ -160,6 +166,90 @@ Content: ${content.substring(0, 1500)}...`
     }
   }
 
+  const handleGenerateCompleteBlogPost = async () => {
+    if (!blogTopic.trim()) {
+      setError('Please enter a topic for the blog post.')
+      return
+    }
+
+    setGeneratingBlogPost(true)
+    setError(null)
+    try {
+      // Create a comprehensive prompt for complete blog post generation
+      let prompt = `Create a complete, high-quality blog post about "${blogTopic}". `
+      
+      if (blogFormat.trim()) {
+        prompt += `Follow this format/structure: ${blogFormat}. `
+      } else {
+        prompt += `Use a professional blog structure with: compelling title, engaging introduction, well-organized main content with subheadings, and a strong conclusion. `
+      }
+      
+      if (blogInstructions.trim()) {
+        prompt += `Additional instructions: ${blogInstructions}. `
+      }
+      
+      prompt += `
+
+Please structure your response as follows:
+TITLE: [Generated title here]
+SUMMARY: [Brief SEO-friendly summary in 1-2 sentences]
+CONTENT: [Main blog post content with proper HTML formatting and structure]
+LABELS: [Comma-separated relevant tags/labels]
+LOCATION: [Relevant location if applicable, or "Global"]
+
+Make sure the content is:
+- SEO-optimized with relevant keywords
+- Well-structured with proper headings (H2, H3)
+- Engaging and informative
+- Original and high-quality
+- Appropriate length (500-1500 words)
+- Include relevant examples or insights`
+
+      const response = await geminiApi.generateContent(prompt, selectedModel)
+      
+      // Parse the structured response
+      const titleMatch = response.match(/TITLE:\s*(.+?)(?=\n|SUMMARY:)/s)
+      const summaryMatch = response.match(/SUMMARY:\s*(.+?)(?=\n|CONTENT:)/s)
+      const contentMatch = response.match(/CONTENT:\s*(.+?)(?=\n|LABELS:)/s)
+      const labelsMatch = response.match(/LABELS:\s*(.+?)(?=\n|LOCATION:)/s)
+      const locationMatch = response.match(/LOCATION:\s*(.+?)(?=\n|$)/s)
+      
+      if (titleMatch) {
+        setTitle(titleMatch[1].trim())
+      }
+      
+      if (summaryMatch) {
+        setSummary(summaryMatch[1].trim())
+      }
+      
+      if (contentMatch) {
+        setContent(contentMatch[1].trim())
+      }
+      
+      if (labelsMatch) {
+        const generatedLabels = labelsMatch[1].split(',').map(label => label.trim()).filter(label => label.length > 0)
+        setLabels(generatedLabels)
+      }
+      
+      if (locationMatch) {
+        const generatedLocation = locationMatch[1].trim()
+        if (generatedLocation && generatedLocation !== 'Global') {
+          setLocation(generatedLocation)
+        }
+      }
+      
+      setBlogTopic('')
+      setBlogFormat('')
+      setBlogInstructions('')
+      setSuccessMessage('Complete blog post generated successfully!')
+    } catch (error) {
+      console.error('Error generating blog post:', error)
+      setError('Failed to generate blog post. Please check the console for details.')
+    } finally {
+      setGeneratingBlogPost(false)
+    }
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)
@@ -226,7 +316,7 @@ Content: ${content.substring(0, 1500)}...`
     if (!title && !content) return // Don't auto-save empty forms
     
     const autoSaveTimer = setTimeout(() => {
-      if (title || content) {
+      if (title || content || blogTopic) {
         setAutoSaveStatus('Auto-saving...')
         // Save to localStorage as draft
         const draftData = {
@@ -236,6 +326,9 @@ Content: ${content.substring(0, 1500)}...`
           labels,
           location,
           published,
+          blogTopic,
+          blogFormat,
+          blogInstructions,
           timestamp: Date.now()
         }
         localStorage.setItem(`draft_${blogId}_${postId || 'new'}`, JSON.stringify(draftData))
@@ -245,7 +338,7 @@ Content: ${content.substring(0, 1500)}...`
     }, 3000) // Auto-save after 3 seconds of inactivity
 
     return () => clearTimeout(autoSaveTimer)
-  }, [title, summary, content, labels, location, published, blogId, postId])
+  }, [title, summary, content, labels, location, published, blogTopic, blogFormat, blogInstructions, blogId, postId])
 
   // Load draft on component mount
   useEffect(() => {
@@ -265,6 +358,9 @@ Content: ${content.substring(0, 1500)}...`
             setLabels(draftData.labels || [])
             setLocation(draftData.location || '')
             setPublished(draftData.published || '')
+            setBlogTopic(draftData.blogTopic || '')
+            setBlogFormat(draftData.blogFormat || '')
+            setBlogInstructions(draftData.blogInstructions || '')
           }
         } catch (error) {
           console.error('Error loading draft:', error)
@@ -451,6 +547,60 @@ Content: ${content.substring(0, 1500)}...`
         >
           {searchingContent ? 'Searching...' : 'Search Content'}
         </button>
+      </div>
+
+      {/* AI Blog Post Generator */}
+      <div className="mb-6 p-4 border-2 border-dashed border-blue-300 rounded-lg bg-blue-50">
+        <h3 className="text-lg font-semibold text-blue-800 mb-4">🤖 AI Blog Post Generator</h3>
+        <p className="text-sm text-blue-600 mb-4">Let AI create a complete blog post with title, content, labels, and more based on your topic and preferences.</p>
+        
+        <div className="mb-3">
+          <label htmlFor="blog-topic" className="block text-gray-700 text-sm font-bold mb-2">Blog Topic/Subject *</label>
+          <input
+            id="blog-topic"
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            placeholder="E.g., 'The Future of Artificial Intelligence in Healthcare'"
+            value={blogTopic}
+            onChange={e => setBlogTopic(e.target.value)}
+          />
+        </div>
+
+        <div className="mb-3">
+          <label htmlFor="blog-format" className="block text-gray-700 text-sm font-bold mb-2">Blog Format/Structure (Optional)</label>
+          <textarea
+            id="blog-format"
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            placeholder="E.g., 'Introduction, Problem Statement, Solution Overview, Benefits, Implementation Steps, Conclusion'"
+            value={blogFormat}
+            onChange={e => setBlogFormat(e.target.value)}
+            rows="2"
+          />
+        </div>
+
+        <div className="mb-4">
+          <label htmlFor="blog-instructions" className="block text-gray-700 text-sm font-bold mb-2">Additional Instructions (Optional)</label>
+          <textarea
+            id="blog-instructions"
+            className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+            placeholder="E.g., 'Write in a professional tone, include statistics, target audience: healthcare professionals'"
+            value={blogInstructions}
+            onChange={e => setBlogInstructions(e.target.value)}
+            rows="2"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGenerateCompleteBlogPost}
+          className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded focus:outline-none focus:shadow-outline w-full"
+          disabled={generatingBlogPost || !blogTopic.trim()}
+        >
+          {generatingBlogPost ? '🔄 Creating Blog Post...' : '✨ Generate Complete Blog Post'}
+        </button>
+        
+        <p className="text-xs text-gray-600 mt-2">
+          This will automatically populate title, content, summary, labels, and location fields below.
+        </p>
       </div>
 
       <div className="mb-4">
