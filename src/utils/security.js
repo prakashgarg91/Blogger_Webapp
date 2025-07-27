@@ -10,27 +10,27 @@ import { getSecurityConfig, isProduction } from './config.js';
  */
 export const setSecurityHeaders = () => {
   const securityConfig = getSecurityConfig();
-  
+
   // This would typically be implemented in the server configuration
   // For client-side applications, these headers should be set by the web server
   // This is a reference implementation for documentation purposes
-  
+
   const headers = {
     // Prevent MIME type sniffing
     'X-Content-Type-Options': 'nosniff',
-    
+
     // Prevent clickjacking
     'X-Frame-Options': 'DENY',
-    
+
     // Enable XSS protection
     'X-XSS-Protection': '1; mode=block',
-    
+
     // Control referrer information
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    
+
     // Remove sensitive server information
     'X-Powered-By': '',
-    
+
     // Prevent DNS prefetching for privacy
     'X-DNS-Prefetch-Control': 'off',
   };
@@ -59,17 +59,19 @@ export const generateCSP = () => {
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: https: blob:",
     "connect-src 'self' https://generativelanguage.googleapis.com https://api.perplexity.ai https://api.openai.com https://api.anthropic.com https://www.googleapis.com",
-    "frame-src https://accounts.google.com",
+    'frame-src https://accounts.google.com',
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
-    "upgrade-insecure-requests",
+    'upgrade-insecure-requests',
   ];
 
   // Relaxed CSP for development
   if (!isProduction()) {
-    policies.push("script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://accounts.google.com");
+    policies.push(
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://accounts.google.com"
+    );
   }
 
   return policies.join('; ');
@@ -80,14 +82,14 @@ export const generateCSP = () => {
  */
 export const validateSecurity = () => {
   const issues = [];
-  
+
   // Check HTTPS in production
   if (isProduction() && typeof window !== 'undefined') {
     if (!window.location.protocol.startsWith('https')) {
       issues.push({
         level: 'critical',
         message: 'HTTPS is required in production environment',
-        recommendation: 'Configure HTTPS/TLS certificates and redirect HTTP to HTTPS'
+        recommendation: 'Configure HTTPS/TLS certificates and redirect HTTP to HTTPS',
       });
     }
   }
@@ -96,9 +98,9 @@ export const validateSecurity = () => {
   if (typeof window !== 'undefined') {
     const sensitiveVars = [
       'VITE_GEMINI_API_KEY',
-      'VITE_PERPLEXITY_API_KEY', 
+      'VITE_PERPLEXITY_API_KEY',
       'VITE_OPENAI_API_KEY',
-      'VITE_CLAUDE_API_KEY'
+      'VITE_CLAUDE_API_KEY',
     ];
 
     sensitiveVars.forEach(varName => {
@@ -106,7 +108,7 @@ export const validateSecurity = () => {
         issues.push({
           level: isProduction() ? 'critical' : 'warning',
           message: `API key ${varName} is exposed in client-side code`,
-          recommendation: 'Move API key management to backend services'
+          recommendation: 'Move API key management to backend services',
         });
       }
     });
@@ -115,14 +117,15 @@ export const validateSecurity = () => {
   // Check for secure storage usage
   if (typeof localStorage !== 'undefined') {
     const sensitiveStorageKeys = ['token', 'secret', 'key', 'password'];
-    
+
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (sensitiveStorageKeys.some(sensitive => key?.toLowerCase().includes(sensitive))) {
         issues.push({
           level: 'warning',
           message: `Potentially sensitive data in localStorage: ${key}`,
-          recommendation: 'Consider using secure httpOnly cookies or sessionStorage for sensitive data'
+          recommendation:
+            'Consider using secure httpOnly cookies or sessionStorage for sensitive data',
         });
       }
     }
@@ -130,16 +133,18 @@ export const validateSecurity = () => {
 
   return {
     isSecure: issues.filter(issue => issue.level === 'critical').length === 0,
-    issues
+    issues,
   };
 };
 
 /**
  * Sanitize user input to prevent XSS
  */
-export const sanitizeInput = (input) => {
-  if (typeof input !== 'string') return input;
-  
+export const sanitizeInput = input => {
+  if (typeof input !== 'string') {
+    return input;
+  }
+
   return input
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -152,12 +157,14 @@ export const sanitizeInput = (input) => {
 /**
  * Validate URL to prevent open redirect attacks
  */
-export const validateRedirectUrl = (url) => {
-  if (!url) return false;
-  
+export const validateRedirectUrl = url => {
+  if (!url) {
+    return false;
+  }
+
   try {
     const parsedUrl = new URL(url, window.location.origin);
-    
+
     // Only allow same-origin redirects
     return parsedUrl.origin === window.location.origin;
   } catch {
@@ -174,10 +181,12 @@ export const generateSecureRandom = (length = 32) => {
     crypto.getRandomValues(array);
     return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
   }
-  
+
   // Fallback for environments without crypto.getRandomValues
   console.warn('Crypto API not available, using less secure random generation');
-  return Math.random().toString(36).substring(2, length + 2);
+  return Math.random()
+    .toString(36)
+    .substring(2, length + 2);
 };
 
 /**
@@ -193,18 +202,18 @@ export class RateLimiter {
   isAllowed(identifier) {
     const now = Date.now();
     const windowStart = now - this.windowMs;
-    
+
     // Clean old requests
     const userRequests = this.requests.get(identifier) || [];
     const validRequests = userRequests.filter(timestamp => timestamp > windowStart);
-    
+
     if (validRequests.length >= this.maxRequests) {
       return false;
     }
-    
+
     validRequests.push(now);
     this.requests.set(identifier, validRequests);
-    
+
     return true;
   }
 
@@ -219,7 +228,7 @@ export class RateLimiter {
 export class SecurityMonitor {
   static #instance = null;
   #violations = [];
-  
+
   constructor() {
     if (SecurityMonitor.#instance) {
       return SecurityMonitor.#instance;
@@ -231,23 +240,22 @@ export class SecurityMonitor {
   #setupMonitoring() {
     // Monitor for potential XSS attempts
     if (typeof window !== 'undefined') {
-      window.addEventListener('error', (event) => {
-        if (event.error?.message?.includes('script') || 
-            event.error?.message?.includes('eval')) {
+      window.addEventListener('error', event => {
+        if (event.error?.message?.includes('script') || event.error?.message?.includes('eval')) {
           this.reportViolation('xss_attempt', {
             message: event.error.message,
             source: event.filename,
-            line: event.lineno
+            line: event.lineno,
           });
         }
       });
 
       // Monitor CSP violations
-      document.addEventListener('securitypolicyviolation', (event) => {
+      document.addEventListener('securitypolicyviolation', event => {
         this.reportViolation('csp_violation', {
           violatedDirective: event.violatedDirective,
           blockedURI: event.blockedURI,
-          originalPolicy: event.originalPolicy
+          originalPolicy: event.originalPolicy,
         });
       });
     }
@@ -259,11 +267,11 @@ export class SecurityMonitor {
       details,
       timestamp: new Date().toISOString(),
       userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',
-      url: typeof window !== 'undefined' ? window.location.href : 'unknown'
+      url: typeof window !== 'undefined' ? window.location.href : 'unknown',
     };
 
     this.#violations.push(violation);
-    
+
     // Log in development
     if (!isProduction()) {
       console.warn('🚨 Security violation detected:', violation);
@@ -280,11 +288,11 @@ export class SecurityMonitor {
     // - Sentry
     // - LogRocket
     // - Custom security endpoint
-    
+
     fetch('/api/security-alert', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(violation)
+      body: JSON.stringify(violation),
     }).catch(error => {
       console.error('Failed to send security alert:', error);
     });
@@ -306,7 +314,7 @@ export const apiRateLimiter = new RateLimiter(50, 60000); // 50 requests per min
 // Initialize security validation
 if (typeof window !== 'undefined') {
   const securityValidation = validateSecurity();
-  
+
   if (!securityValidation.isSecure) {
     const criticalIssues = securityValidation.issues.filter(issue => issue.level === 'critical');
     if (criticalIssues.length > 0) {
@@ -331,5 +339,5 @@ export default {
   RateLimiter,
   SecurityMonitor,
   securityMonitor,
-  apiRateLimiter
+  apiRateLimiter,
 };

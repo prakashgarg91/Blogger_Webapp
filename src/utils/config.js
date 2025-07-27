@@ -116,7 +116,7 @@ const environmentConfigs = {
 export const getConfig = () => {
   const currentEnv = getCurrentEnvironment();
   const baseConfig = environmentConfigs[currentEnv];
-  
+
   return {
     ...baseConfig,
     environment: currentEnv,
@@ -130,7 +130,7 @@ export const getConfig = () => {
 // API Configuration with security considerations
 export const getApiConfig = () => {
   const config = getConfig();
-  
+
   // In a real enterprise setup, API keys should never be client-side
   // This is a transitional approach while moving to backend-only API management
   const apiKeys = {
@@ -166,12 +166,12 @@ export const getApiConfig = () => {
 // Security Configuration
 export const getSecurityConfig = () => {
   const config = getConfig();
-  
+
   return {
     ...config.security,
     headers: {
-      'Strict-Transport-Security': config.security.enableHttps 
-        ? 'max-age=31536000; includeSubDomains' 
+      'Strict-Transport-Security': config.security.enableHttps
+        ? 'max-age=31536000; includeSubDomains'
         : undefined,
       'X-Content-Type-Options': 'nosniff',
       'X-Frame-Options': 'DENY',
@@ -184,7 +184,7 @@ export const getSecurityConfig = () => {
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: https:",
           "connect-src 'self' https://generativelanguage.googleapis.com https://api.perplexity.ai https://api.openai.com https://api.anthropic.com https://www.googleapis.com",
-          "frame-src https://accounts.google.com",
+          'frame-src https://accounts.google.com',
         ].join('; '),
       }),
     },
@@ -194,7 +194,7 @@ export const getSecurityConfig = () => {
 // Feature flags for enterprise deployment
 export const getFeatureFlags = () => {
   const config = getConfig();
-  
+
   return {
     ...config.features,
     // Add additional feature flags based on environment
@@ -207,7 +207,7 @@ export const getFeatureFlags = () => {
 // Logging configuration
 export const getLoggingConfig = () => {
   const config = getConfig();
-  
+
   return {
     level: config.isDevelopment ? 'debug' : config.isProduction ? 'error' : 'warn',
     enableConsole: !config.isProduction,
@@ -224,9 +224,7 @@ export const validateEnvironment = () => {
 
   // Check for required environment variables
   if (config.isProduction) {
-    const requiredVars = [
-      'VITE_GOOGLE_CLIENT_ID',
-    ];
+    const requiredVars = ['VITE_GOOGLE_CLIENT_ID'];
 
     requiredVars.forEach(varName => {
       if (!import.meta.env[varName]) {
@@ -254,7 +252,7 @@ export const validateEnvironment = () => {
 // Performance configuration
 export const getPerformanceConfig = () => {
   const config = getConfig();
-  
+
   return {
     enableServiceWorker: config.isProduction,
     enableCodeSplitting: config.isProduction || config.isStaging,

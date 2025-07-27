@@ -1,9 +1,9 @@
-import React from 'react'
-jest.mock('../utils/googleOAuth')
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { AuthProvider } from '../context/AuthContext'
-import Login from '../components/Login'
+import React from 'react';
+jest.mock('../utils/googleOAuth');
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { AuthProvider } from '../context/AuthContext';
+import Login from '../components/Login';
 
 describe('Login', () => {
   it('renders login heading and Google link', () => {
@@ -13,8 +13,8 @@ describe('Login', () => {
           <Login />
         </AuthProvider>
       </MemoryRouter>
-    )
-    expect(screen.getByText(/Sign in to manage your blogs/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Sign in with Google/i })).toBeInTheDocument()
-  })
-})
+    );
+    expect(screen.getByText(/Sign in to manage your blogs/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Sign in with Google/i })).toBeInTheDocument();
+  });
+});

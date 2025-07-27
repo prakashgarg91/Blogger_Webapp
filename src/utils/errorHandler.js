@@ -41,7 +41,7 @@ export class AppError extends Error {
     this.context = context;
     this.timestamp = new Date().toISOString();
     this.userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown';
-    
+
     // Capture stack trace
     if (Error.captureStackTrace) {
       Error.captureStackTrace(this, AppError);
@@ -99,16 +99,16 @@ export class ErrorHandler {
    */
   handleError(error, context = {}) {
     const appError = this.#normalizeError(error, context);
-    
+
     // Log error
     this.#logError(appError);
-    
+
     // Notify listeners
     this.#notifyListeners(appError);
-    
+
     // Queue for potential retry or remote logging
     this.#errorQueue.push(appError);
-    
+
     // Return user-friendly message
     return this.#getUserFriendlyMessage(appError);
   }
@@ -135,12 +135,10 @@ export class ErrorHandler {
 
     // Network errors
     if (error.code === 'NETWORK_ERROR' || error.message?.includes('Network')) {
-      return new AppError(
-        'Network connection failed',
-        ERROR_TYPES.NETWORK,
-        ERROR_SEVERITY.HIGH,
-        { originalError: error.message, ...context }
-      );
+      return new AppError('Network connection failed', ERROR_TYPES.NETWORK, ERROR_SEVERITY.HIGH, {
+        originalError: error.message,
+        ...context,
+      });
     }
 
     // API errors
@@ -159,17 +157,12 @@ export class ErrorHandler {
         severity = ERROR_SEVERITY.CRITICAL;
       }
 
-      return new AppError(
-        `API request failed: ${error.response.statusText}`,
-        type,
-        severity,
-        { 
-          status,
-          url: error.config?.url,
-          method: error.config?.method,
-          ...context 
-        }
-      );
+      return new AppError(`API request failed: ${error.response.statusText}`, type, severity, {
+        status,
+        url: error.config?.url,
+        method: error.config?.method,
+        ...context,
+      });
     }
 
     // Generic error
@@ -221,7 +214,7 @@ export class ErrorHandler {
     // - LogRocket
     // - DataDog
     // - Custom logging endpoint
-    
+
     // Example implementation:
     // fetch('/api/log-error', {
     //   method: 'POST',
@@ -231,7 +224,7 @@ export class ErrorHandler {
     //   // Fallback logging
     //   console.error('Failed to log error remotely:', errorData);
     // });
-    
+
     console.warn('Remote logging not configured yet:', errorData);
   }
 
@@ -255,7 +248,7 @@ export class ErrorHandler {
     const userMessages = {
       [ERROR_TYPES.NETWORK]: 'Please check your internet connection and try again.',
       [ERROR_TYPES.AUTHENTICATION]: 'Please log in again to continue.',
-      [ERROR_TYPES.AUTHORIZATION]: 'You don\'t have permission to perform this action.',
+      [ERROR_TYPES.AUTHORIZATION]: "You don't have permission to perform this action.",
       [ERROR_TYPES.VALIDATION]: 'Please check your input and try again.',
       [ERROR_TYPES.API]: 'Service is temporarily unavailable. Please try again later.',
       [ERROR_TYPES.USER_INPUT]: 'Please check your input and try again.',
@@ -296,7 +289,7 @@ export const errorHandler = new ErrorHandler();
 
 // Global error handlers for unhandled errors
 if (typeof window !== 'undefined') {
-  window.addEventListener('error', (event) => {
+  window.addEventListener('error', event => {
     errorHandler.handleError(
       new AppError(
         event.error?.message || 'Uncaught error',
@@ -311,7 +304,7 @@ if (typeof window !== 'undefined') {
     );
   });
 
-  window.addEventListener('unhandledrejection', (event) => {
+  window.addEventListener('unhandledrejection', event => {
     errorHandler.handleError(
       new AppError(
         event.reason?.message || 'Unhandled promise rejection',
@@ -338,16 +331,14 @@ export const handleValidationError = (message, context = {}) => {
 
 export const handleNetworkError = (error, context = {}) => {
   return errorHandler.handleError(
-    new AppError(
-      'Network connection failed',
-      ERROR_TYPES.NETWORK,
-      ERROR_SEVERITY.HIGH,
-      { ...context, originalError: error.message }
-    )
+    new AppError('Network connection failed', ERROR_TYPES.NETWORK, ERROR_SEVERITY.HIGH, {
+      ...context,
+      originalError: error.message,
+    })
   );
 };
 
-export const withErrorHandler = (asyncFn) => {
+export const withErrorHandler = asyncFn => {
   return async (...args) => {
     try {
       return await asyncFn(...args);

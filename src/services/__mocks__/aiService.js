@@ -4,25 +4,25 @@ const mockAIModels = {
     name: 'Gemini 1.5 Flash',
     provider: 'gemini',
     description: 'Fast & Efficient - Best for quick tasks',
-    category: 'Google AI'
+    category: 'Google AI',
   },
   'gpt-4o': {
     name: 'GPT-4o',
     provider: 'openai',
     description: 'Latest multimodal model - Best overall',
-    category: 'OpenAI'
-  }
+    category: 'OpenAI',
+  },
 };
 
 export const getAvailableModels = () => mockAIModels;
 
 export const getModelsByCategory = () => ({
   'Google AI': {
-    'gemini-1.5-flash': mockAIModels['gemini-1.5-flash']
+    'gemini-1.5-flash': mockAIModels['gemini-1.5-flash'],
   },
-  'OpenAI': {
-    'gpt-4o': mockAIModels['gpt-4o']
-  }
+  OpenAI: {
+    'gpt-4o': mockAIModels['gpt-4o'],
+  },
 });
 
 export const getSelectedModel = () => 'gemini-1.5-flash';
@@ -30,14 +30,18 @@ export const getSelectedModel = () => 'gemini-1.5-flash';
 export const setSelectedModel = jest.fn();
 
 export const aiService = {
-  generateContent: jest.fn().mockImplementation((prompt) => {
+  generateContent: jest.fn().mockImplementation(prompt => {
     // Return mock responses based on prompt content
     if (prompt.includes('label') || prompt.includes('tag')) {
-      return Promise.resolve('technology, artificial intelligence, innovation, future, digital transformation');
+      return Promise.resolve(
+        'technology, artificial intelligence, innovation, future, digital transformation'
+      );
     } else if (prompt.includes('location')) {
       return Promise.resolve('Global');
     } else if (prompt.includes('description')) {
-      return Promise.resolve('A comprehensive exploration of cutting-edge technology and its impact on modern society.');
+      return Promise.resolve(
+        'A comprehensive exploration of cutting-edge technology and its impact on modern society.'
+      );
     } else if (prompt.includes('title')) {
       return Promise.resolve('The Future of Technology: Innovations Shaping Tomorrow');
     } else if (prompt.includes('TITLE:')) {
@@ -50,25 +54,25 @@ LOCATION: Global`);
       return Promise.resolve('Mock AI generated content for testing purposes.');
     }
   }),
-  
+
   search: jest.fn().mockResolvedValue('Mock search results for testing purposes.'),
-  
+
   getCurrentModel: jest.fn().mockReturnValue({
     id: 'gemini-1.5-flash',
     name: 'Gemini 1.5 Flash',
     provider: 'gemini',
     description: 'Fast & Efficient - Best for quick tasks',
-    category: 'Google AI'
+    category: 'Google AI',
   }),
-  
+
   getAvailableModels,
   getModelsByCategory,
   getSelectedModel,
   setSelectedModel,
-  
+
   isProviderAvailable: jest.fn().mockReturnValue(true),
-  
-  getAvailableProviders: jest.fn().mockReturnValue(['gemini', 'openai'])
+
+  getAvailableProviders: jest.fn().mockReturnValue(['gemini', 'openai']),
 };
 
 export default aiService;

@@ -1,38 +1,34 @@
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import Header from './components/Header';
 
-import React from 'react'
-import { Routes, Route } from 'react-router-dom'
-import Header from './components/Header'
-
-import BlogList from './components/BlogList'
-import PostList from './components/PostList'
-import PostEditor from './components/PostEditor'
-import BlogSettings from './components/BlogSettings'
-import CommentModeration from './components/CommentModeration'
-import PageList from './components/PageList'
-import PageEditor from './components/PageEditor'
-import HealthCheck from './components/HealthCheck'
-import Login from './components/Login'
-import { AuthProvider } from './context/AuthContext'
-import { useAuth } from './hooks/useAuth'
-import './App.css'
+import BlogList from './components/BlogList';
+import PostList from './components/PostList';
+import PostEditor from './components/PostEditor';
+import BlogSettings from './components/BlogSettings';
+import CommentModeration from './components/CommentModeration';
+import PageList from './components/PageList';
+import PageEditor from './components/PageEditor';
+import HealthCheck from './components/HealthCheck';
+import Login from './components/Login';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './hooks/useAuth';
+import './App.css';
 
 function AppContent() {
-  const { user } = useAuth()
-  
+  const { user } = useAuth();
 
   if (!user) {
-    
-    return <Login />
+    return <Login />;
   }
 
-  
   return (
     <div className="min-h-screen bg-gray-50">
       <Header />
       <main className="container mx-auto px-4 py-8">
         <Routes>
           <Route path="/" element={<BlogList />} />
-          
+
           <Route path="/blog/:blogId/posts" element={<PostList />} />
           <Route path="/blog/:blogId/post/new" element={<PostEditor />} />
           <Route path="/blog/:blogId/post/:postId/edit" element={<PostEditor />} />
@@ -45,16 +41,15 @@ function AppContent() {
         </Routes>
       </main>
     </div>
-  )
+  );
 }
 
 function App() {
-  
   return (
     <AuthProvider>
       <AppContent />
     </AuthProvider>
-  )
+  );
 }
 
-export default App
+export default App;

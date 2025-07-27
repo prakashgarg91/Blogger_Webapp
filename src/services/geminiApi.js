@@ -15,7 +15,7 @@ export const getSelectedModel = () => {
 };
 
 // Set model in localStorage
-export const setSelectedModel = (model) => {
+export const setSelectedModel = model => {
   localStorage.setItem('selectedGeminiModel', model);
 };
 
@@ -24,7 +24,7 @@ export const geminiApi = {
     try {
       const selectedModel = model || getSelectedModel();
       const BASE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${API_KEY}`;
-      
+
       const response = await axios.post(BASE_URL, {
         contents: [{ parts: [{ text: prompt }] }],
       });
@@ -34,13 +34,13 @@ export const geminiApi = {
       throw error;
     }
   },
-  
+
   // Get current selected model
   getSelectedModel,
-  
+
   // Set selected model
   setSelectedModel,
-  
+
   // Get available models
   getAvailableModels: () => GEMINI_MODELS,
 };

@@ -3,6 +3,7 @@
  * Provides performance tracking, user behavior analytics, and system health monitoring
  */
 
+import React from 'react';
 import { getLoggingConfig, getFeatureFlags, isProduction, isDevelopment } from './config.js';
 import { errorHandler } from './errorHandler.js';
 
@@ -43,12 +44,12 @@ export class MonitoringService {
     if (MonitoringService.#instance) {
       return MonitoringService.#instance;
     }
-    
+
     MonitoringService.#instance = this;
     this.#config = getLoggingConfig();
     this.#featureFlags = getFeatureFlags();
     this.#sessionId = this.#generateSessionId();
-    
+
     this.#initializeMonitoring();
   }
 
@@ -129,7 +130,9 @@ export class MonitoringService {
    * Track user action
    */
   trackUserAction(action, target, properties = {}) {
-    if (!this.#featureFlags.enableAnalytics) return;
+    if (!this.#featureFlags.enableAnalytics) {
+      return;
+    }
 
     this.trackEvent(EVENT_TYPES.USER_ACTION, action, {
       target,
@@ -141,22 +144,29 @@ export class MonitoringService {
    * Track API call performance
    */
   trackApiCall(endpoint, method, duration, status, properties = {}) {
-    this.trackEvent(EVENT_TYPES.API_CALL, `${method} ${endpoint}`, {
-      endpoint,
-      method,
-      status,
-      ...properties,
-    }, {
-      duration,
-      success: status >= 200 && status < 300,
-    });
+    this.trackEvent(
+      EVENT_TYPES.API_CALL,
+      `${method} ${endpoint}`,
+      {
+        endpoint,
+        method,
+        status,
+        ...properties,
+      },
+      {
+        duration,
+        success: status >= 200 && status < 300,
+      }
+    );
   }
 
   /**
    * Track feature usage
    */
   trackFeatureUsage(feature, action, properties = {}) {
-    if (!this.#featureFlags.enableAnalytics) return;
+    if (!this.#featureFlags.enableAnalytics) {
+      return;
+    }
 
     this.trackEvent(EVENT_TYPES.FEATURE_USAGE, `${feature}:${action}`, {
       feature,
@@ -169,7 +179,9 @@ export class MonitoringService {
    * Track performance metric
    */
   trackPerformance(metric, value, properties = {}) {
-    if (!this.#config.enablePerformance) return;
+    if (!this.#config.enablePerformance) {
+      return;
+    }
 
     this.#performanceMetrics.set(`${metric}_${Date.now()}`, {
       metric,
@@ -198,7 +210,7 @@ export class MonitoringService {
    */
   measurePerformance(name, fn) {
     const stopTiming = this.startTiming(name);
-    
+
     if (fn.constructor.name === 'AsyncFunction') {
       return async (...args) => {
         try {
@@ -231,25 +243,30 @@ export class MonitoringService {
     // Navigation timing
     if ('PerformanceObserver' in window) {
       try {
-        const navObserver = new PerformanceObserver((list) => {
-          list.getEntries().forEach((entry) => {
+        const navObserver = new PerformanceObserver(list => {
+          list.getEntries().forEach(entry => {
             if (entry.entryType === 'navigation') {
-              this.trackPerformance(PERFORMANCE_METRICS.PAGE_LOAD, entry.loadEventEnd - entry.loadEventStart, {
-                dns: entry.domainLookupEnd - entry.domainLookupStart,
-                tcp: entry.connectEnd - entry.connectStart,
-                request: entry.responseStart - entry.requestStart,
-                response: entry.responseEnd - entry.responseStart,
-                dom: entry.domContentLoadedEventEnd - entry.domContentLoadedEventStart,
-              });
+              this.trackPerformance(
+                PERFORMANCE_METRICS.PAGE_LOAD,
+                entry.loadEventEnd - entry.loadEventStart,
+                {
+                  dns: entry.domainLookupEnd - entry.domainLookupStart,
+                  tcp: entry.connectEnd - entry.connectStart,
+                  request: entry.responseStart - entry.requestStart,
+                  response: entry.responseEnd - entry.responseStart,
+                  dom: entry.domContentLoadedEventEnd - entry.domContentLoadedEventStart,
+                }
+              );
             }
           });
         });
         navObserver.observe({ entryTypes: ['navigation'] });
 
         // Resource timing
-        const resourceObserver = new PerformanceObserver((list) => {
-          list.getEntries().forEach((entry) => {
-            if (entry.duration > 1000) { // Only track slow resources
+        const resourceObserver = new PerformanceObserver(list => {
+          list.getEntries().forEach(entry => {
+            if (entry.duration > 1000) {
+              // Only track slow resources
               this.trackPerformance('slow_resource', entry.duration, {
                 name: entry.name,
                 type: entry.initiatorType,
@@ -293,9 +310,10 @@ export class MonitoringService {
       timestamp: new Date().toISOString(),
       eventQueueSize: this.#eventQueue.length,
       performanceMetricsCount: this.#performanceMetrics.size,
-      memoryUsage: typeof performance !== 'undefined' && performance.memory 
-        ? performance.memory.usedJSHeapSize 
-        : null,
+      memoryUsage:
+        typeof performance !== 'undefined' && performance.memory
+          ? performance.memory.usedJSHeapSize
+          : null,
       online: typeof navigator !== 'undefined' ? navigator.onLine : true,
     };
 
@@ -321,7 +339,9 @@ export class MonitoringService {
    * Flush events to remote analytics service
    */
   #flushEvents() {
-    if (this.#eventQueue.length === 0) return;
+    if (this.#eventQueue.length === 0) {
+      return;
+    }
 
     const events = [...this.#eventQueue];
     this.#eventQueue = [];
@@ -342,7 +362,7 @@ export class MonitoringService {
     // - Mixpanel
     // - Amplitude
     // - Custom analytics endpoint
-    
+
     // Example implementation:
     // fetch('/api/analytics', {
     //   method: 'POST',
@@ -407,7 +427,7 @@ export const monitoring = new MonitoringService();
 export const withPerformanceTracking = (Component, componentName) => {
   return function PerformanceTrackedComponent(props) {
     const stopTiming = monitoring.startTiming(`component_render:${componentName}`);
-    
+
     React.useEffect(() => {
       stopTiming();
     });
@@ -444,40 +464,45 @@ export const withApiTracking = (apiFunction, endpoint) => {
   return async (...args) => {
     const startTime = performance.now();
     const method = args[1]?.method || 'GET';
-    
+
     try {
       const result = await apiFunction(...args);
       const duration = performance.now() - startTime;
-      
+
       monitoring.trackApiCall(endpoint, method, duration, 200, {
         success: true,
       });
-      
+
       return result;
     } catch (error) {
       const duration = performance.now() - startTime;
       const status = error.response?.status || 0;
-      
+
       monitoring.trackApiCall(endpoint, method, duration, status, {
         success: false,
         error: error.message,
       });
-      
+
       throw error;
     }
   };
 };
 
 // Integration with error handler
-errorHandler.addErrorListener((error) => {
-  monitoring.trackEvent(EVENT_TYPES.ERROR, 'application_error', {
-    type: error.type,
-    severity: error.severity,
-    message: error.message,
-    context: error.context,
-  }, {
-    urgent: error.severity === 'CRITICAL',
-  });
+errorHandler.addErrorListener(error => {
+  monitoring.trackEvent(
+    EVENT_TYPES.ERROR,
+    'application_error',
+    {
+      type: error.type,
+      severity: error.severity,
+      message: error.message,
+      context: error.context,
+    },
+    {
+      urgent: error.severity === 'CRITICAL',
+    }
+  );
 });
 
 export default MonitoringService;

@@ -1,6 +1,7 @@
 # Gemini AI Integration Tasks
 
 ## ✅ Completed Tasks
+
 - [x] Make Gemini model selection a soft control
 - [x] Add model selection in Blog Settings
 - [x] Add model selection in Post Editor
@@ -18,6 +19,7 @@
 - [x] Draft restoration on page reload
 
 ## 🔄 Current Issues to Fix
+
 - [x] Fix "Failed to save post" error (Enhanced error handling added)
 - [x] Prevent labels from being deleted when description is updated (Fixed data persistence)
 - [x] Implement auto-save functionality (Auto-save to localStorage every 3 seconds)
@@ -25,6 +27,7 @@
 ## 🚀 New AI Features to Implement
 
 ### Auto Label Generation
+
 - [x] **Auto Label Generation by AI**
   - ✅ Add "Generate Labels" button in post editor
   - ✅ Analyze post content and generate relevant labels/tags
@@ -33,7 +36,8 @@
   - ✅ Manual label addition with Enter key
   - ✅ Label removal functionality
 
-### Auto Description Generation  
+### Auto Description Generation
+
 - [x] **Auto Description Generation by AI**
   - ✅ Add "Generate Description" button for posts
   - ✅ Create SEO-friendly meta descriptions based on content
@@ -41,6 +45,7 @@
   - ✅ Update post descriptions automatically with AI
 
 ### Auto Location Detection
+
 - [x] **Auto Location Detection/Update by AI**
   - ✅ Add "Detect Location" button in post editor
   - ✅ Analyze post content for location mentions
@@ -48,12 +53,13 @@
   - ✅ Auto-populate location fields based on content analysis
 
 ### Bulk Operations with AI
+
 - [ ] **Bulk Label Update**
   - Process multiple posts and suggest consistent labeling
   - AI-powered label normalization across all posts
   - Bulk apply AI-generated labels to selected posts
 
-- [ ] **Bulk Description Update** 
+- [ ] **Bulk Description Update**
   - Generate descriptions for posts missing them
   - Standardize description format across blog
   - AI-powered SEO optimization for all descriptions
@@ -64,6 +70,7 @@
   - Generate location-based post categories
 
 ### UI/UX Improvements
+
 - [ ] **Smart Suggestions Panel**
   - Real-time AI suggestions as user types
   - Context-aware content recommendations
@@ -80,6 +87,7 @@
   - Undo/redo functionality for AI modifications
 
 ### Advanced Features
+
 - [ ] **Content Quality Analysis**
   - AI-powered readability scoring
   - SEO optimization suggestions
@@ -93,6 +101,7 @@
 ### 🤖 **Advanced AI Management & Automation**
 
 #### **Blog Theme-Based Content Management**
+
 - [ ] **Theme-Based Content Search**
   - Analyze blog theme/niche automatically
   - AI-powered content discovery based on blog focus
@@ -101,6 +110,7 @@
   - Content gap analysis specific to blog theme
 
 #### **Regular Content Updates & Maintenance**
+
 - [ ] **Automated Content Refresh**
   - Schedule regular content audits and updates
   - AI-powered fact-checking and information updates
@@ -109,6 +119,7 @@
   - Performance-based content optimization
 
 #### **SEO-Optimized Automated Blogging**
+
 - [ ] **Complete Blog Post Generation**
   - AI-generated blog posts with predefined structure:
     - Compelling headlines with keyword optimization
@@ -129,6 +140,7 @@
     - Related keywords and LSI terms integration
 
 #### **Blog-Specific Automation Controls**
+
 - [ ] **Individual Blog Automation Settings**
   - Enable/disable automatic blogging per blog
   - Customize automation frequency (daily, weekly, monthly)
@@ -143,6 +155,7 @@
   - Competitor content analysis and inspiration
 
 #### **Multi-AI Integration Options**
+
 - [ ] **AI Provider Selection**
   - Gemini integration for content generation
   - Claude integration for enhanced reasoning
@@ -156,6 +169,7 @@
   - Quality scoring and AI selection optimization
 
 #### **Advanced Automation Features**
+
 - [ ] **Smart Publishing Workflow**
   - AI-powered optimal posting time detection
   - Automatic social media integration
@@ -170,6 +184,7 @@
   - Content approval workflows
 
 #### **Monitoring and Analytics**
+
 - [ ] **AI Performance Tracking**
   - Content performance attribution to AI models
   - ROI analysis for automated vs manual content
@@ -178,6 +193,7 @@
   - Cost-benefit analysis of automation features
 
 ## 🔧 Technical Implementation Notes
+
 - Use Gemini API for all AI operations
 - Implement proper error handling and fallbacks
 - Add loading states for all AI operations
@@ -186,6 +202,7 @@
 - Add configuration options for AI feature sensitivity/aggressiveness
 
 ## 🎯 Priority Order
+
 1. Fix current saving issues and prevent data loss ✅
 2. Implement auto label generation ✅
 3. Implement auto description generation ✅
@@ -204,24 +221,28 @@
 The goal is to create a comprehensive AI-powered blogging platform where:
 
 ### **For Content Creators:**
+
 - Set blog theme/niche once, let AI handle content discovery and generation
 - Define posting schedule and quality standards
 - Review and approve AI-generated content before publishing
 - Monitor performance and let AI optimize strategy
 
 ### **For Blog Managers:**
+
 - Manage multiple blogs with different automation levels
 - Each blog can have its own AI settings and content strategy
 - Bulk operations across blogs with intelligent content adaptation
 - Comprehensive analytics and ROI tracking
 
 ### **For SEO Optimization:**
+
 - Every post automatically optimized for search engines
 - Intelligent keyword research and content planning
 - Automated technical SEO implementation
 - Performance tracking and strategy refinement
 
 ### **For Scalability:**
+
 - Handle hundreds of blogs with minimal manual intervention
 - Intelligent resource allocation across AI providers
 - Cost optimization and quality maintenance at scale

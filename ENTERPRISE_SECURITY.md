@@ -32,15 +32,18 @@
 #### 🚨 CRITICAL: Client-Side API Keys
 
 **Current Issue:**
+
 - API keys are exposed in client-side code via environment variables
 - This is a major security vulnerability for production environments
 
 **Immediate Mitigation:**
+
 - Environment configuration warns about this issue
 - Security monitoring detects and reports exposed keys
 - Rate limiting helps prevent abuse
 
 **Enterprise Solution Required:**
+
 ```
 ┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
 │   Frontend App  │────▶│   Backend API   │────▶│  External APIs  │
@@ -58,11 +61,13 @@
 ## Architecture Improvements
 
 ### Current Architecture
+
 ```
 React SPA → Direct API Calls → Third-Party Services
 ```
 
 ### Recommended Enterprise Architecture
+
 ```
 React SPA → API Gateway/Backend → Microservices → Third-Party Services
           ↓
@@ -75,6 +80,7 @@ React SPA → API Gateway/Backend → Microservices → Third-Party Services
 ### Implementation Phases
 
 #### Phase 1: Security Hardening (COMPLETED)
+
 - [x] Enhanced linting and code quality
 - [x] Environment configuration
 - [x] Client-side security measures
@@ -82,6 +88,7 @@ React SPA → API Gateway/Backend → Microservices → Third-Party Services
 - [x] CI/CD pipeline setup
 
 #### Phase 2: Backend Integration (RECOMMENDED)
+
 - [ ] Create backend API service
 - [ ] Implement JWT authentication
 - [ ] Move API key management to backend
@@ -89,6 +96,7 @@ React SPA → API Gateway/Backend → Microservices → Third-Party Services
 - [ ] Implement proper CORS configuration
 
 #### Phase 3: Infrastructure & DevOps (RECOMMENDED)
+
 - [ ] Container orchestration (Kubernetes)
 - [ ] Load balancing and auto-scaling
 - [ ] Database migration from client storage
@@ -96,6 +104,7 @@ React SPA → API Gateway/Backend → Microservices → Third-Party Services
 - [ ] Monitoring and alerting infrastructure
 
 #### Phase 4: Advanced Features (FUTURE)
+
 - [ ] Real-time collaboration features
 - [ ] Advanced analytics and insights
 - [ ] Multi-tenant architecture
@@ -104,12 +113,14 @@ React SPA → API Gateway/Backend → Microservices → Third-Party Services
 ## Security Checklist
 
 ### Development Environment
+
 - [x] ESLint security rules enabled
 - [x] Dependency vulnerability scanning
 - [x] Code formatting standards
 - [x] Git hooks for quality checks
 
 ### Staging Environment
+
 - [x] HTTPS enforcement
 - [x] Security headers configuration
 - [x] Error monitoring enabled
@@ -117,6 +128,7 @@ React SPA → API Gateway/Backend → Microservices → Third-Party Services
 - [x] Integration testing
 
 ### Production Environment
+
 - [x] Maximum security configuration
 - [x] Analytics and monitoring
 - [x] Error reporting
@@ -128,13 +140,13 @@ React SPA → API Gateway/Backend → Microservices → Third-Party Services
 
 ### Environment Variables
 
-| Variable | Development | Staging | Production | Notes |
-|----------|-------------|---------|------------|-------|
-| `VITE_USE_MOCK_API` | `true` | `false` | `false` | Use mock data in dev |
-| `VITE_ENABLE_DEBUG` | `true` | `true` | `false` | Debug logging |
-| `VITE_ENABLE_CSP` | `false` | `true` | `true` | Content Security Policy |
-| `VITE_ENABLE_HTTPS` | `false` | `true` | `true` | HTTPS enforcement |
-| `VITE_ENABLE_ANALYTICS` | `false` | `true` | `true` | User analytics |
+| Variable                | Development | Staging | Production | Notes                   |
+| ----------------------- | ----------- | ------- | ---------- | ----------------------- |
+| `VITE_USE_MOCK_API`     | `true`      | `false` | `false`    | Use mock data in dev    |
+| `VITE_ENABLE_DEBUG`     | `true`      | `true`  | `false`    | Debug logging           |
+| `VITE_ENABLE_CSP`       | `false`     | `true`  | `true`     | Content Security Policy |
+| `VITE_ENABLE_HTTPS`     | `false`     | `true`  | `true`     | HTTPS enforcement       |
+| `VITE_ENABLE_ANALYTICS` | `false`     | `true`  | `true`     | User analytics          |
 
 ### Security Headers
 
@@ -154,17 +166,20 @@ The application implements the following security headers:
 ## Monitoring & Analytics
 
 ### Error Tracking
+
 - Centralized error handling with context
 - Automatic error categorization and severity levels
 - Real-time error reporting and alerting
 
 ### Performance Monitoring
+
 - Page load time tracking
 - API response time monitoring
 - Bundle size analysis and optimization
 - Memory usage tracking
 
 ### Security Monitoring
+
 - CSP violation detection
 - XSS attempt monitoring
 - API rate limiting
@@ -216,24 +231,28 @@ The GitHub Actions workflow includes:
 ## Migration Path to Full Enterprise Architecture
 
 ### Immediate Steps (0-30 days)
+
 1. Implement current security enhancements
 2. Set up monitoring and alerting
 3. Configure CI/CD pipeline
 4. Document security procedures
 
 ### Short Term (1-3 months)
+
 1. Develop backend API service
 2. Implement user authentication system
 3. Move sensitive operations to backend
 4. Set up proper secret management
 
 ### Medium Term (3-6 months)
+
 1. Implement microservices architecture
 2. Add database persistence layer
 3. Set up load balancing and scaling
 4. Advanced monitoring and observability
 
 ### Long Term (6+ months)
+
 1. Multi-tenant architecture
 2. Advanced analytics and ML features
 3. Real-time collaboration

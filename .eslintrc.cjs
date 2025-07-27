@@ -17,12 +17,15 @@ module.exports = {
     // Enterprise code quality rules
     'react-refresh/only-export-components': 'warn',
     'react/react-in-jsx-scope': 'off',
-    'no-unused-vars': ['error', { 
-      'argsIgnorePattern': '^_', 
-      'varsIgnorePattern': '^_|React|VITE_',
-      'ignoreRestSiblings': true 
-    }],
-    
+    'no-unused-vars': [
+      'error',
+      {
+        argsIgnorePattern: '^_',
+        varsIgnorePattern: '^_|React|VITE_',
+        ignoreRestSiblings: true,
+      },
+    ],
+
     // Security and best practices
     'no-console': ['warn', { allow: ['warn', 'error'] }],
     'no-debugger': 'error',
@@ -30,7 +33,7 @@ module.exports = {
     'no-eval': 'error',
     'no-implied-eval': 'error',
     'no-new-func': 'error',
-    
+
     // React best practices - adjusted for gradual migration
     'react/prop-types': 'error',
     'react/jsx-no-bind': ['warn', { ignoreRefs: true, allowArrowFunctions: true }], // More lenient
@@ -40,18 +43,18 @@ module.exports = {
     'react/no-danger': 'warn', // Changed to warn for existing code
     'react/no-deprecated': 'error',
     'react/no-unsafe': 'error',
-    
+
     // Code quality
     'prefer-const': 'error',
     'no-var': 'error',
-    'eqeqeq': ['error', 'always'],
-    'curly': 'warn', // Changed to warn for gradual migration
+    eqeqeq: ['error', 'always'],
+    curly: 'warn', // Changed to warn for gradual migration
     'no-duplicate-imports': 'error',
     'no-unused-expressions': 'error',
-    
+
     // Performance
     'react-hooks/exhaustive-deps': 'warn', // Changed to warn
-    
+
     // Accessibility - adjusted for gradual migration
     'jsx-a11y/label-has-associated-control': 'warn', // Changed to warn
     'jsx-a11y/alt-text': 'warn',
