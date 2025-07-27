@@ -1,7 +1,6 @@
 /* eslint-disable react/prop-types */
 import React from 'react'
-jest.mock('../services/geminiApi')
-jest.mock('../services/perplexityApi')
+jest.mock('../services/aiService')
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '../context/AuthContext'
