@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { LogOut, Home, FileText, Settings, BarChart3, ChevronRight, Menu } from 'lucide-react'
+import { LogOut, Home, FileText, Settings, ChevronRight } from 'lucide-react'
 
 export default function Header() {
   const { user, setAccessToken } = useAuth()
