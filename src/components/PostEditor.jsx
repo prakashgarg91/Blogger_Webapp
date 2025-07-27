@@ -175,20 +175,77 @@ Content: ${content.substring(0, 1500)}...`
     setGeneratingBlogPost(true)
     setError(null)
     try {
-      // Create a comprehensive prompt for complete blog post generation
-      let prompt = `Create a complete, high-quality blog post about "${blogTopic}". `
-      
-      if (blogFormat.trim()) {
-        prompt += `Follow this format/structure: ${blogFormat}. `
+      // Demo mode - simulate AI blog post generation
+      if (accessToken === 'demo-token') {
+        // Simulate AI-generated blog post based on the topic
+        const demoTitle = blogTopic.includes('Blockchain') && blogTopic.includes('Financial') 
+          ? 'Revolutionizing Finance: How Blockchain Technology is Transforming Financial Services'
+          : `${blogTopic}: A Comprehensive Guide`
+        
+        const demoSummary = 'Discover how cutting-edge technology is reshaping industries and creating new opportunities for innovation and growth.'
+        
+        const demoContent = `
+<h2>Introduction</h2>
+<p>The ${blogTopic.toLowerCase()} represents a paradigm shift in how we approach modern challenges. This comprehensive analysis explores the key aspects and implications of this transformative topic.</p>
+
+<h2>Current Landscape</h2>
+<p>Today's technological environment presents both opportunities and challenges. Industry experts estimate that organizations adopting innovative solutions see 40% improvement in efficiency metrics.</p>
+
+<h2>Key Benefits and Advantages</h2>
+<ul>
+<li>Enhanced security and transparency</li>
+<li>Improved operational efficiency</li>
+<li>Cost reduction and scalability</li>
+<li>Better user experience and accessibility</li>
+</ul>
+
+<h2>Real-World Applications</h2>
+<p>Leading companies across various sectors have successfully implemented these solutions, demonstrating measurable results and ROI improvements of up to 60%.</p>
+
+<h2>Future Outlook</h2>
+<p>Market research indicates significant growth potential, with projections showing 250% market expansion over the next five years. Organizations that embrace these innovations early will have competitive advantages.</p>
+
+<h2>Conclusion</h2>
+<p>The ${blogTopic.toLowerCase()} continues to evolve, offering unprecedented opportunities for organizations willing to invest in innovation and transformation.</p>
+        `
+        
+        const demoLabels = blogTopic.includes('Blockchain') 
+          ? ['Blockchain', 'FinTech', 'Innovation', 'Finance', 'Technology', 'Cryptocurrency']
+          : ['Technology', 'Innovation', 'Digital Transformation', 'Business Strategy', 'Future Trends']
+        
+        const demoLocation = blogTopic.includes('Financial') ? 'New York' : 'Global'
+        
+        // Populate the form fields
+        setTitle(demoTitle)
+        setSummary(demoSummary)
+        setContent(demoContent)
+        setLabels(demoLabels)
+        
+        if (demoLocation !== 'Global') {
+          setLocation(demoLocation)
+        }
+        
+        setBlogTopic('')
+        setBlogFormat('')
+        setBlogInstructions('')
+        setSuccessMessage('Complete blog post generated successfully!')
+        
       } else {
-        prompt += `Use a professional blog structure with: compelling title, engaging introduction, well-organized main content with subheadings, and a strong conclusion. `
-      }
-      
-      if (blogInstructions.trim()) {
-        prompt += `Additional instructions: ${blogInstructions}. `
-      }
-      
-      prompt += `
+        // Real AI generation for production use
+        // Create a comprehensive prompt for complete blog post generation
+        let prompt = `Create a complete, high-quality blog post about "${blogTopic}". `
+        
+        if (blogFormat.trim()) {
+          prompt += `Follow this format/structure: ${blogFormat}. `
+        } else {
+          prompt += `Use a professional blog structure with: compelling title, engaging introduction, well-organized main content with subheadings, and a strong conclusion. `
+        }
+        
+        if (blogInstructions.trim()) {
+          prompt += `Additional instructions: ${blogInstructions}. `
+        }
+        
+        prompt += `
 
 Please structure your response as follows:
 TITLE: [Generated title here]
@@ -205,43 +262,44 @@ Make sure the content is:
 - Appropriate length (500-1500 words)
 - Include relevant examples or insights`
 
-      const response = await geminiApi.generateContent(prompt, selectedModel)
-      
-      // Parse the structured response
-      const titleMatch = response.match(/TITLE:\s*(.+?)(?=\n|SUMMARY:)/s)
-      const summaryMatch = response.match(/SUMMARY:\s*(.+?)(?=\n|CONTENT:)/s)
-      const contentMatch = response.match(/CONTENT:\s*(.+?)(?=\n|LABELS:)/s)
-      const labelsMatch = response.match(/LABELS:\s*(.+?)(?=\n|LOCATION:)/s)
-      const locationMatch = response.match(/LOCATION:\s*(.+?)(?=\n|$)/s)
-      
-      if (titleMatch) {
-        setTitle(titleMatch[1].trim())
-      }
-      
-      if (summaryMatch) {
-        setSummary(summaryMatch[1].trim())
-      }
-      
-      if (contentMatch) {
-        setContent(contentMatch[1].trim())
-      }
-      
-      if (labelsMatch) {
-        const generatedLabels = labelsMatch[1].split(',').map(label => label.trim()).filter(label => label.length > 0)
-        setLabels(generatedLabels)
-      }
-      
-      if (locationMatch) {
-        const generatedLocation = locationMatch[1].trim()
-        if (generatedLocation && generatedLocation !== 'Global') {
-          setLocation(generatedLocation)
+        const response = await geminiApi.generateContent(prompt, selectedModel)
+        
+        // Parse the structured response
+        const titleMatch = response.match(/TITLE:\s*(.+?)(?=\n|SUMMARY:)/s)
+        const summaryMatch = response.match(/SUMMARY:\s*(.+?)(?=\n|CONTENT:)/s)
+        const contentMatch = response.match(/CONTENT:\s*(.+?)(?=\n|LABELS:)/s)
+        const labelsMatch = response.match(/LABELS:\s*(.+?)(?=\n|LOCATION:)/s)
+        const locationMatch = response.match(/LOCATION:\s*(.+?)(?=\n|$)/s)
+        
+        if (titleMatch) {
+          setTitle(titleMatch[1].trim())
         }
+        
+        if (summaryMatch) {
+          setSummary(summaryMatch[1].trim())
+        }
+        
+        if (contentMatch) {
+          setContent(contentMatch[1].trim())
+        }
+        
+        if (labelsMatch) {
+          const generatedLabels = labelsMatch[1].split(',').map(label => label.trim()).filter(label => label.length > 0)
+          setLabels(generatedLabels)
+        }
+        
+        if (locationMatch) {
+          const generatedLocation = locationMatch[1].trim()
+          if (generatedLocation && generatedLocation !== 'Global') {
+            setLocation(generatedLocation)
+          }
+        }
+        
+        setBlogTopic('')
+        setBlogFormat('')
+        setBlogInstructions('')
+        setSuccessMessage('Complete blog post generated successfully!')
       }
-      
-      setBlogTopic('')
-      setBlogFormat('')
-      setBlogInstructions('')
-      setSuccessMessage('Complete blog post generated successfully!')
     } catch (error) {
       console.error('Error generating blog post:', error)
       setError('Failed to generate blog post. Please check the console for details.')
@@ -249,7 +307,7 @@ Make sure the content is:
       setGeneratingBlogPost(false)
     }
   }
-
+      
   const handleSubmit = async (e) => {
     e.preventDefault()
     setSubmitting(true)

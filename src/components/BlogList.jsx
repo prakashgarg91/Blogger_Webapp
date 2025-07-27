@@ -17,6 +17,29 @@ export default function BlogList() {
     async function fetchBlogs() {
       setLoading(true)
       
+      // Demo mode - provide sample data if using demo token
+      if (accessToken === 'demo-token') {
+        const demoBlogs = [
+          {
+            id: 'demo-blog-1',
+            name: 'Tech Insights Blog',
+            description: 'A demo blog about technology and AI',
+            url: 'https://demo-tech-blog.blogspot.com',
+            posts: { totalItems: 15 }
+          },
+          {
+            id: 'demo-blog-2', 
+            name: 'Travel Adventures',
+            description: 'Stories from around the world',
+            url: 'https://demo-travel-blog.blogspot.com',
+            posts: { totalItems: 8 }
+          }
+        ]
+        setBlogs(demoBlogs)
+        setLoading(false)
+        return
+      }
+      
       try {
         const data = await bloggerApi.getUserBlogs(accessToken)
         setBlogs(data)

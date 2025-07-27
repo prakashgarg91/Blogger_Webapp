@@ -36,6 +36,43 @@ export default function PostList() {
   useEffect(() => {
     async function fetchPosts() {
       setLoading(true)
+      
+      // Demo mode - provide sample data if using demo token
+      if (accessToken === 'demo-token') {
+        const demoPosts = [
+          {
+            id: 'demo-post-1',
+            title: 'The Future of Artificial Intelligence in Healthcare',
+            content: 'AI is revolutionizing healthcare by improving diagnostics, treatment plans, and patient care. Machine learning algorithms can analyze medical images with unprecedented accuracy...',
+            labels: ['AI', 'Healthcare', 'Technology', 'Innovation'],
+            published: '2024-01-15T10:00:00.000Z',
+            commentCount: 5,
+            location: { name: 'San Francisco' }
+          },
+          {
+            id: 'demo-post-2', 
+            title: 'Best Practices for React Development',
+            content: 'React has become the go-to library for building modern web applications. In this post, we explore the best practices that every React developer should know...',
+            labels: ['React', 'JavaScript', 'Web Development', 'Frontend'],
+            published: '2024-01-10T14:30:00.000Z',
+            commentCount: 12,
+            location: { name: 'Global' }
+          },
+          {
+            id: 'demo-post-3',
+            title: 'Exploring the Wonders of Machine Learning',
+            content: 'Machine learning is transforming industries across the globe. From recommendation systems to autonomous vehicles, ML algorithms are...',
+            labels: ['Machine Learning', 'Data Science', 'Technology', 'AI'],
+            published: '2024-01-05T09:15:00.000Z',
+            commentCount: 8,
+            location: { name: 'New York' }
+          }
+        ]
+        setPosts(demoPosts)
+        setLoading(false)
+        return
+      }
+      
       try {
         const data = await bloggerApi.getBlogPosts(blogId, accessToken)
         // Fetch comment counts for each post
@@ -319,26 +356,47 @@ export default function PostList() {
 
     for (const postId of selectedPosts) {
       try {
-        const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
-        
-        // Use AI to analyze and generate optimized labels
-        const prompt = `Analyze the following blog post and generate 4-6 SEO-optimized labels/tags that would improve search visibility and website structure. Consider the content, keywords, categories, and target audience. Return only the labels separated by commas, no additional text:
+        // Demo mode - simulate AI label generation
+        if (accessToken === 'demo-token') {
+          const postToUpdate = posts.find(p => p.id === postId)
+          
+          // Simulate AI-generated labels based on content
+          const demoLabels = postToUpdate.title.includes('AI') || postToUpdate.title.includes('Artificial Intelligence') 
+            ? ['AI', 'Technology', 'Innovation', 'Healthcare', 'Future', 'SEO-Optimized']
+            : postToUpdate.title.includes('React')
+            ? ['React', 'JavaScript', 'Web Development', 'Frontend', 'Best Practices', 'SEO-Optimized']
+            : ['Technology', 'Innovation', 'Industry', 'Analysis', 'SEO-Optimized']
+          
+          // Merge with existing labels
+          const currentLabels = postToUpdate.labels || []
+          const mergedLabels = Array.from(new Set([...currentLabels, ...demoLabels]))
+          
+          const index = updatedPosts.findIndex(p => p.id === postId)
+          if (index !== -1) {
+            updatedPosts[index] = { ...updatedPosts[index], labels: mergedLabels }
+          }
+        } else {
+          const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
+          
+          // Use AI to analyze and generate optimized labels
+          const prompt = `Analyze the following blog post and generate 4-6 SEO-optimized labels/tags that would improve search visibility and website structure. Consider the content, keywords, categories, and target audience. Return only the labels separated by commas, no additional text:
 
 Title: ${postToUpdate.title}
 Content: ${postToUpdate.content.substring(0, 1500)}...`
-        
-        const aiLabels = await geminiApi.generateContent(prompt)
-        const labelArray = aiLabels.split(',').map(label => label.trim()).filter(label => label.length > 0)
-        
-        // Merge with existing labels, keeping unique ones
-        const currentLabels = postToUpdate.labels || []
-        const mergedLabels = Array.from(new Set([...currentLabels, ...labelArray]))
-        
-        await bloggerApi.updatePost(blogId, postId, { labels: mergedLabels }, accessToken)
-        
-        const index = updatedPosts.findIndex(p => p.id === postId)
-        if (index !== -1) {
-          updatedPosts[index] = { ...updatedPosts[index], labels: mergedLabels }
+          
+          const aiLabels = await geminiApi.generateContent(prompt)
+          const labelArray = aiLabels.split(',').map(label => label.trim()).filter(label => label.length > 0)
+          
+          // Merge with existing labels, keeping unique ones
+          const currentLabels = postToUpdate.labels || []
+          const mergedLabels = Array.from(new Set([...currentLabels, ...labelArray]))
+          
+          await bloggerApi.updatePost(blogId, postId, { labels: mergedLabels }, accessToken)
+          
+          const index = updatedPosts.findIndex(p => p.id === postId)
+          if (index !== -1) {
+            updatedPosts[index] = { ...updatedPosts[index], labels: mergedLabels }
+          }
         }
       } catch (e) {
         console.error(`Failed to AI update labels for post ${postId}:`, e)
@@ -369,23 +427,43 @@ Content: ${postToUpdate.content.substring(0, 1500)}...`
 
     for (const postId of selectedPosts) {
       try {
-        const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
-        
-        // Use AI to analyze and detect relevant location
-        const prompt = `Analyze the following blog post content and identify any geographic locations, places, cities, countries, or regions mentioned. If locations are found, return the most relevant primary location. If no specific location is mentioned, return "Global" or suggest a relevant location based on the content context. Return only the location name, no additional text:
+        // Demo mode - simulate AI location detection
+        if (accessToken === 'demo-token') {
+          const postToUpdate = posts.find(p => p.id === postId)
+          
+          // Simulate AI-detected location based on content
+          let detectedLocation = 'Global'
+          if (postToUpdate.title.includes('Healthcare')) {
+            detectedLocation = 'Silicon Valley'
+          } else if (postToUpdate.title.includes('React') || postToUpdate.title.includes('Development')) {
+            detectedLocation = 'Global'
+          } else if (postToUpdate.title.includes('Machine Learning')) {
+            detectedLocation = 'Boston'
+          }
+          
+          const index = updatedPosts.findIndex(p => p.id === postId)
+          if (index !== -1 && detectedLocation !== 'Global') {
+            updatedPosts[index] = { ...updatedPosts[index], location: { name: detectedLocation } }
+          }
+        } else {
+          const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
+          
+          // Use AI to analyze and detect relevant location
+          const prompt = `Analyze the following blog post content and identify any geographic locations, places, cities, countries, or regions mentioned. If locations are found, return the most relevant primary location. If no specific location is mentioned, return "Global" or suggest a relevant location based on the content context. Return only the location name, no additional text:
 
 Title: ${postToUpdate.title}
 Content: ${postToUpdate.content.substring(0, 1500)}...`
-        
-        const aiLocation = await geminiApi.generateContent(prompt)
-        const detectedLocation = aiLocation.trim()
-        
-        if (detectedLocation && detectedLocation !== 'Global') {
-          await bloggerApi.updatePost(blogId, postId, { location: { name: detectedLocation } }, accessToken)
           
-          const index = updatedPosts.findIndex(p => p.id === postId)
-          if (index !== -1) {
-            updatedPosts[index] = { ...updatedPosts[index], location: { name: detectedLocation } }
+          const aiLocation = await geminiApi.generateContent(prompt)
+          const detectedLocation = aiLocation.trim()
+          
+          if (detectedLocation && detectedLocation !== 'Global') {
+            await bloggerApi.updatePost(blogId, postId, { location: { name: detectedLocation } }, accessToken)
+            
+            const index = updatedPosts.findIndex(p => p.id === postId)
+            if (index !== -1) {
+              updatedPosts[index] = { ...updatedPosts[index], location: { name: detectedLocation } }
+            }
           }
         }
       } catch (e) {
@@ -417,31 +495,62 @@ Content: ${postToUpdate.content.substring(0, 1500)}...`
 
     for (const postId of selectedPosts) {
       try {
-        const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
-        
-        // Use AI to generate SEO-friendly description
-        const prompt = `Generate a compelling, SEO-friendly meta description (150-160 characters) for the following blog post. The description should be engaging, include relevant keywords, and encourage clicks. Return only the description text, no additional formatting:
+        // Demo mode - simulate AI description generation
+        if (accessToken === 'demo-token') {
+          const postToUpdate = posts.find(p => p.id === postId)
+          
+          // Simulate AI-generated descriptions
+          let generatedDescription = ''
+          if (postToUpdate.title.includes('Healthcare')) {
+            generatedDescription = 'Discover how AI is revolutionizing healthcare with advanced diagnostics, personalized treatment plans, and improved patient outcomes.'
+          } else if (postToUpdate.title.includes('React')) {
+            generatedDescription = 'Learn essential React best practices for building scalable, maintainable web applications with modern development techniques.'
+          } else if (postToUpdate.title.includes('Machine Learning')) {
+            generatedDescription = 'Explore the transformative power of machine learning across industries, from autonomous vehicles to recommendation systems.'
+          } else {
+            generatedDescription = `Comprehensive guide to ${postToUpdate.title} with expert insights, practical tips, and real-world applications.`
+          }
+          
+          // Add description as HTML comment to content
+          let updatedContent = postToUpdate.content
+          const existingDescMatch = updatedContent.match(/<!-- Description: .*? -->\n/)
+          if (existingDescMatch) {
+            updatedContent = updatedContent.replace(/<!-- Description: .*? -->\n/, `<!-- Description: ${generatedDescription} -->\n`)
+          } else {
+            updatedContent = `<!-- Description: ${generatedDescription} -->\n${updatedContent}`
+          }
+          
+          const index = updatedPosts.findIndex(p => p.id === postId)
+          if (index !== -1) {
+            updatedPosts[index] = { ...updatedPosts[index], content: updatedContent }
+          }
+        } else {
+          const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
+          
+          // Use AI to generate SEO-friendly description
+          const prompt = `Generate a compelling, SEO-friendly meta description (150-160 characters) for the following blog post. The description should be engaging, include relevant keywords, and encourage clicks. Return only the description text, no additional formatting:
 
 Title: ${postToUpdate.title}
 Content: ${postToUpdate.content.substring(0, 1000)}...`
-        
-        const aiDescription = await geminiApi.generateContent(prompt)
-        const generatedDescription = aiDescription.trim()
-        
-        // Add description as HTML comment to content (since customMetaData is not supported)
-        let updatedContent = postToUpdate.content
-        const existingDescMatch = updatedContent.match(/<!-- Description: .*? -->\n/)
-        if (existingDescMatch) {
-          updatedContent = updatedContent.replace(/<!-- Description: .*? -->\n/, `<!-- Description: ${generatedDescription} -->\n`)
-        } else {
-          updatedContent = `<!-- Description: ${generatedDescription} -->\n${updatedContent}`
-        }
-        
-        await bloggerApi.updatePost(blogId, postId, { content: updatedContent }, accessToken)
-        
-        const index = updatedPosts.findIndex(p => p.id === postId)
-        if (index !== -1) {
-          updatedPosts[index] = { ...updatedPosts[index], content: updatedContent }
+          
+          const aiDescription = await geminiApi.generateContent(prompt)
+          const generatedDescription = aiDescription.trim()
+          
+          // Add description as HTML comment to content (since customMetaData is not supported)
+          let updatedContent = postToUpdate.content
+          const existingDescMatch = updatedContent.match(/<!-- Description: .*? -->\n/)
+          if (existingDescMatch) {
+            updatedContent = updatedContent.replace(/<!-- Description: .*? -->\n/, `<!-- Description: ${generatedDescription} -->\n`)
+          } else {
+            updatedContent = `<!-- Description: ${generatedDescription} -->\n${updatedContent}`
+          }
+          
+          await bloggerApi.updatePost(blogId, postId, { content: updatedContent }, accessToken)
+          
+          const index = updatedPosts.findIndex(p => p.id === postId)
+          if (index !== -1) {
+            updatedPosts[index] = { ...updatedPosts[index], content: updatedContent }
+          }
         }
       } catch (e) {
         console.error(`Failed to AI generate description for post ${postId}:`, e)
