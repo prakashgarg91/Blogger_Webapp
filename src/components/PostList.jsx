@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { Trash2 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
+import { geminiApi } from '../services/geminiApi'
 
 export default function PostList() {
   const { blogId } = useParams()
@@ -26,6 +27,11 @@ export default function PostList() {
   const [filterLabel, setFilterLabel] = useState('')
   const [lastDeletedPosts, setLastDeletedPosts] = useState(null)
   const [showUndo, setShowUndo] = useState(false)
+  
+  // AI-powered bulk operations states
+  const [aiUpdatingLabels, setAiUpdatingLabels] = useState(false)
+  const [aiUpdatingLocation, setAiUpdatingLocation] = useState(false)
+  const [aiGeneratingDescriptions, setAiGeneratingDescriptions] = useState(false)
 
   useEffect(() => {
     async function fetchPosts() {
@@ -301,6 +307,159 @@ export default function PostList() {
     }
   }
 
+  const handleAIBulkLabelUpdate = async () => {
+    if (!window.confirm(`Are you sure you want to use AI to analyze and update labels for ${selectedPosts.length} post(s)? This will optimize labels for SEO and website structure.`)) {
+      return
+    }
+
+    setAiUpdatingLabels(true)
+    setError(null)
+    const updatedPosts = [...posts]
+    const failedUpdates = []
+
+    for (const postId of selectedPosts) {
+      try {
+        const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
+        
+        // Use AI to analyze and generate optimized labels
+        const prompt = `Analyze the following blog post and generate 4-6 SEO-optimized labels/tags that would improve search visibility and website structure. Consider the content, keywords, categories, and target audience. Return only the labels separated by commas, no additional text:
+
+Title: ${postToUpdate.title}
+Content: ${postToUpdate.content.substring(0, 1500)}...`
+        
+        const aiLabels = await geminiApi.generateContent(prompt)
+        const labelArray = aiLabels.split(',').map(label => label.trim()).filter(label => label.length > 0)
+        
+        // Merge with existing labels, keeping unique ones
+        const currentLabels = postToUpdate.labels || []
+        const mergedLabels = Array.from(new Set([...currentLabels, ...labelArray]))
+        
+        await bloggerApi.updatePost(blogId, postId, { labels: mergedLabels }, accessToken)
+        
+        const index = updatedPosts.findIndex(p => p.id === postId)
+        if (index !== -1) {
+          updatedPosts[index] = { ...updatedPosts[index], labels: mergedLabels }
+        }
+      } catch (e) {
+        console.error(`Failed to AI update labels for post ${postId}:`, e)
+        failedUpdates.push(postId)
+      }
+    }
+
+    setPosts(updatedPosts)
+    setSelectedPosts([])
+    setAiUpdatingLabels(false)
+
+    if (failedUpdates.length > 0) {
+      setError(`Failed to AI update labels for ${failedUpdates.length} post(s). Check console for details.`)
+    } else {
+      alert('AI label updates completed successfully!')
+    }
+  }
+
+  const handleAIBulkLocationUpdate = async () => {
+    if (!window.confirm(`Are you sure you want to use AI to analyze and update locations for ${selectedPosts.length} post(s)?`)) {
+      return
+    }
+
+    setAiUpdatingLocation(true)
+    setError(null)
+    const updatedPosts = [...posts]
+    const failedUpdates = []
+
+    for (const postId of selectedPosts) {
+      try {
+        const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
+        
+        // Use AI to analyze and detect relevant location
+        const prompt = `Analyze the following blog post content and identify any geographic locations, places, cities, countries, or regions mentioned. If locations are found, return the most relevant primary location. If no specific location is mentioned, return "Global" or suggest a relevant location based on the content context. Return only the location name, no additional text:
+
+Title: ${postToUpdate.title}
+Content: ${postToUpdate.content.substring(0, 1500)}...`
+        
+        const aiLocation = await geminiApi.generateContent(prompt)
+        const detectedLocation = aiLocation.trim()
+        
+        if (detectedLocation && detectedLocation !== 'Global') {
+          await bloggerApi.updatePost(blogId, postId, { location: { name: detectedLocation } }, accessToken)
+          
+          const index = updatedPosts.findIndex(p => p.id === postId)
+          if (index !== -1) {
+            updatedPosts[index] = { ...updatedPosts[index], location: { name: detectedLocation } }
+          }
+        }
+      } catch (e) {
+        console.error(`Failed to AI update location for post ${postId}:`, e)
+        failedUpdates.push(postId)
+      }
+    }
+
+    setPosts(updatedPosts)
+    setSelectedPosts([])
+    setAiUpdatingLocation(false)
+
+    if (failedUpdates.length > 0) {
+      setError(`Failed to AI update location for ${failedUpdates.length} post(s). Check console for details.`)
+    } else {
+      alert('AI location updates completed successfully!')
+    }
+  }
+
+  const handleAIBulkDescriptionGeneration = async () => {
+    if (!window.confirm(`Are you sure you want to use AI to generate SEO-friendly descriptions for ${selectedPosts.length} post(s)?`)) {
+      return
+    }
+
+    setAiGeneratingDescriptions(true)
+    setError(null)
+    const updatedPosts = [...posts]
+    const failedUpdates = []
+
+    for (const postId of selectedPosts) {
+      try {
+        const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
+        
+        // Use AI to generate SEO-friendly description
+        const prompt = `Generate a compelling, SEO-friendly meta description (150-160 characters) for the following blog post. The description should be engaging, include relevant keywords, and encourage clicks. Return only the description text, no additional formatting:
+
+Title: ${postToUpdate.title}
+Content: ${postToUpdate.content.substring(0, 1000)}...`
+        
+        const aiDescription = await geminiApi.generateContent(prompt)
+        const generatedDescription = aiDescription.trim()
+        
+        // Add description as HTML comment to content (since customMetaData is not supported)
+        let updatedContent = postToUpdate.content
+        const existingDescMatch = updatedContent.match(/<!-- Description: .*? -->\n/)
+        if (existingDescMatch) {
+          updatedContent = updatedContent.replace(/<!-- Description: .*? -->\n/, `<!-- Description: ${generatedDescription} -->\n`)
+        } else {
+          updatedContent = `<!-- Description: ${generatedDescription} -->\n${updatedContent}`
+        }
+        
+        await bloggerApi.updatePost(blogId, postId, { content: updatedContent }, accessToken)
+        
+        const index = updatedPosts.findIndex(p => p.id === postId)
+        if (index !== -1) {
+          updatedPosts[index] = { ...updatedPosts[index], content: updatedContent }
+        }
+      } catch (e) {
+        console.error(`Failed to AI generate description for post ${postId}:`, e)
+        failedUpdates.push(postId)
+      }
+    }
+
+    setPosts(updatedPosts)
+    setSelectedPosts([])
+    setAiGeneratingDescriptions(false)
+
+    if (failedUpdates.length > 0) {
+      setError(`Failed to AI generate descriptions for ${failedUpdates.length} post(s). Check console for details.`)
+    } else {
+      alert('AI description generation completed successfully!')
+    }
+  }
+
   if (loading) return <div className="text-center text-lg">Loading posts...</div>
 
   if (error) return <div className="text-center text-red-500 text-lg">Error: {error}</div>
@@ -416,6 +575,43 @@ export default function PostList() {
               {updatingPublishStatus ? 'Unpublishing...' : 'Unpublish Selected'}
             </button>
           </div>
+          
+          {/* AI-Powered Bulk Operations */}
+          <div className="mt-4 p-3 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-lg">
+            <h4 className="text-sm font-semibold text-purple-800 mb-3">🤖 AI-Powered Bulk Operations</h4>
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline text-sm"
+                onClick={handleAIBulkLabelUpdate}
+                disabled={aiUpdatingLabels}
+                title="Use AI to analyze content and optimize labels for SEO and website structure."
+              >
+                {aiUpdatingLabels ? '🔄 AI Updating Labels...' : '🏷️ AI Bulk Label Update'}
+              </button>
+              
+              <button
+                className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline text-sm"
+                onClick={handleAIBulkLocationUpdate}
+                disabled={aiUpdatingLocation}
+                title="Use AI to analyze content and detect relevant locations."
+              >
+                {aiUpdatingLocation ? '🔄 AI Detecting Locations...' : '📍 AI Bulk Location Update'}
+              </button>
+              
+              <button
+                className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline text-sm"
+                onClick={handleAIBulkDescriptionGeneration}
+                disabled={aiGeneratingDescriptions}
+                title="Use AI to generate SEO-friendly meta descriptions for all selected posts."
+              >
+                {aiGeneratingDescriptions ? '🔄 AI Generating Descriptions...' : '📝 AI Bulk Description Generator'}
+              </button>
+            </div>
+            <p className="text-xs text-gray-600 mt-2">
+              AI operations analyze post content and apply intelligent optimizations for SEO and website structure.
+            </p>
+          </div>
+          
           <div className="flex items-center mt-2">
             <button
               className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
