@@ -14,7 +14,7 @@ describe('Login', () => {
         </AuthProvider>
       </MemoryRouter>
     )
-    expect(screen.getByText(/Sign in to manage your blogs/i)).toBeInTheDocument()
+    expect(screen.getByText(/Sign in to your blogger management platform/i)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Sign in with Google/i })).toBeInTheDocument()
   })
 })

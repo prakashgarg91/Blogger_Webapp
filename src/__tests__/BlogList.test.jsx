@@ -7,8 +7,8 @@ import { AuthProvider } from '../context/AuthContext'
 jest.mock('../services/bloggerApi', () => ({
   bloggerApi: {
     getUserBlogs: jest.fn(() => Promise.resolve([
-      { id: '1', name: 'Test Blog 1' },
-      { id: '2', name: 'Test Blog 2' }
+      { id: '1', name: 'Test Blog 1', posts: { totalItems: 5 } },
+      { id: '2', name: 'Test Blog 2', posts: { totalItems: 8 } }
     ]))
   }
 }))
@@ -22,7 +22,7 @@ describe('BlogList', () => {
         </AuthProvider>
       </MemoryRouter>
     )
-    expect(screen.getByText(/Loading blogs/i)).toBeInTheDocument()
+    expect(screen.getByText(/Loading your blogs/i)).toBeInTheDocument()
     await waitFor(() => {
       expect(screen.getByText('Test Blog 1')).toBeInTheDocument()
       expect(screen.getByText('Test Blog 2')).toBeInTheDocument()

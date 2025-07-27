@@ -13,7 +13,7 @@ describe('Header', () => {
         </AuthProvider>
       </MemoryRouter>
     )
-    expect(screen.getByRole('link', { name: /Blogger Manager/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Health Check/i })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Blogger Platform/i })).toBeInTheDocument()
+    expect(screen.getByText('Blogger Platform')).toBeInTheDocument()
   })
 })

@@ -2,6 +2,19 @@ import React, { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
 import { Link } from 'react-router-dom'
+import { 
+  Globe, 
+  FileText, 
+  Calendar, 
+  TrendingUp, 
+  CheckSquare,
+  Square,
+  Download,
+  Plus,
+  BarChart3,
+  Eye,
+  ExternalLink
+} from 'lucide-react'
 
 export default function BlogList() {
   const { accessToken } = useAuth()
@@ -23,16 +36,29 @@ export default function BlogList() {
           {
             id: 'demo-blog-1',
             name: 'Tech Insights Blog',
-            description: 'A demo blog about technology and AI',
+            description: 'A demo blog about technology and AI innovations, covering the latest trends in software development and machine learning.',
             url: 'https://demo-tech-blog.blogspot.com',
-            posts: { totalItems: 15 }
+            posts: { totalItems: 15 },
+            updated: '2024-01-15T10:30:00Z',
+            locale: { language: 'en' }
           },
           {
             id: 'demo-blog-2', 
             name: 'Travel Adventures',
-            description: 'Stories from around the world',
+            description: 'Stories from around the world - exploring cultures, cuisines, and breathtaking destinations across continents.',
             url: 'https://demo-travel-blog.blogspot.com',
-            posts: { totalItems: 8 }
+            posts: { totalItems: 8 },
+            updated: '2024-01-10T14:22:00Z',
+            locale: { language: 'en' }
+          },
+          {
+            id: 'demo-blog-3',
+            name: 'Culinary Delights',
+            description: 'Recipes, cooking tips, and food photography from a passionate home chef discovering flavors worldwide.',
+            url: 'https://demo-food-blog.blogspot.com',
+            posts: { totalItems: 23 },
+            updated: '2024-01-12T09:15:00Z',
+            locale: { language: 'en' }
           }
         ]
         setBlogs(demoBlogs)
@@ -89,59 +115,282 @@ export default function BlogList() {
     setFetchingPosts(false)
   }
 
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    })
+  }
+
+  const getStatsData = () => {
+    const totalBlogs = blogs.length
+    const totalPosts = blogs.reduce((sum, blog) => sum + (blog.posts?.totalItems || 0), 0)
+    const avgPostsPerBlog = totalBlogs > 0 ? Math.round(totalPosts / totalBlogs) : 0
+    
+    return { totalBlogs, totalPosts, avgPostsPerBlog }
+  }
+
   if (loading) {
-    return <div className="text-center text-lg">Loading blogs...</div>
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="flex items-center space-x-3">
+          <div className="spinner w-6 h-6"></div>
+          <span className="text-body text-lg">Loading your blogs...</span>
+        </div>
+      </div>
+    )
   }
 
   if (error) {
-    return <div className="text-center text-red-500 text-lg">Error: {error}</div>
-  }
-
-  return (
-    <div>
-      <h2 className="text-2xl font-bold mb-4">Your Blogs</h2>
-      <div className="mb-2">
-        <label>
-          <input type="checkbox" checked={selectAll} onChange={handleSelectAll} /> Select All
-        </label>
-      </div>
-      <ul>
-        {blogs.map(blog => (
-          <li key={blog.id} className="mb-2 flex items-center">
-            <input
-              type="checkbox"
-              checked={selected.includes(blog.id)}
-              onChange={() => handleSelect(blog.id)}
-              className="mr-2"
-            />
-            <Link to={`/blog/${blog.id}/posts`} className="text-blue-600 hover:underline">
-              {blog.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {selected.length > 0 && (
-        <div className="mt-4 p-2 bg-blue-50 border rounded">
-          <strong>{selected.length}</strong> blog(s) selected for bulk actions.
-          <button
-            className="ml-4 px-3 py-1 bg-blue-600 text-white rounded disabled:opacity-50"
-            onClick={handleFetchPosts}
-            disabled={fetchingPosts}
+    return (
+      <div className="card max-w-md mx-auto">
+        <div className="text-center">
+          <div className="w-12 h-12 mx-auto mb-4 bg-accent-100 rounded-lg flex items-center justify-center">
+            <TrendingUp className="w-6 h-6 text-accent-600" />
+          </div>
+          <h3 className="text-heading text-lg mb-2">Unable to Load Blogs</h3>
+          <p className="text-body mb-4">{error}</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="btn-primary"
           >
-            {fetchingPosts ? 'Fetching...' : 'Fetch Posts'}
+            Try Again
           </button>
         </div>
+      </div>
+    )
+  }
+
+  const stats = getStatsData()
+
+  return (
+    <div className="space-y-8">
+      {/* Page header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-heading mb-2">
+            Blog Dashboard
+          </h1>
+          <p className="text-body">
+            Manage your blogs and content with powerful tools and insights
+          </p>
+        </div>
+        <Link to="/blog/new" className="btn-primary">
+          <Plus className="w-4 h-4 mr-2" />
+          Create Blog
+        </Link>
+      </div>
+
+      {/* Stats overview */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="card">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-caption">Total Blogs</p>
+              <p className="text-2xl font-bold text-heading">{stats.totalBlogs}</p>
+            </div>
+            <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center">
+              <Globe className="w-6 h-6 text-primary-600" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="card">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-caption">Total Posts</p>
+              <p className="text-2xl font-bold text-heading">{stats.totalPosts}</p>
+            </div>
+            <div className="w-12 h-12 bg-success-100 rounded-lg flex items-center justify-center">
+              <FileText className="w-6 h-6 text-success-600" />
+            </div>
+          </div>
+        </div>
+        
+        <div className="card">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-caption">Avg Posts/Blog</p>
+              <p className="text-2xl font-bold text-heading">{stats.avgPostsPerBlog}</p>
+            </div>
+            <div className="w-12 h-12 bg-warning-100 rounded-lg flex items-center justify-center">
+              <BarChart3 className="w-6 h-6 text-warning-600" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Bulk actions */}
+      {blogs.length > 0 && (
+        <div className="card">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-4">
+              <label className="flex items-center space-x-2 cursor-pointer">
+                <button
+                  onClick={handleSelectAll}
+                  className="p-1 rounded hover:bg-secondary-100 transition-colors"
+                >
+                  {selectAll ? (
+                    <CheckSquare className="w-5 h-5 text-primary-600" />
+                  ) : (
+                    <Square className="w-5 h-5 text-secondary-400" />
+                  )}
+                </button>
+                <span className="text-subheading">
+                  {selected.length > 0 ? `${selected.length} selected` : 'Select all blogs'}
+                </span>
+              </label>
+            </div>
+            
+            {selected.length > 0 && (
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={handleFetchPosts}
+                  disabled={fetchingPosts}
+                  className="btn-outline"
+                >
+                  {fetchingPosts ? (
+                    <>
+                      <div className="spinner w-4 h-4 mr-2"></div>
+                      Fetching...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-4 h-4 mr-2" />
+                      Fetch Posts
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       )}
+
+      {/* Blog cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {blogs.map(blog => (
+          <div key={blog.id} className="card group hover:shadow-medium transition-all duration-200">
+            <div className="flex items-start space-x-4">
+              {/* Selection checkbox */}
+              <button
+                onClick={() => handleSelect(blog.id)}
+                className="p-1 rounded hover:bg-secondary-100 transition-colors mt-1"
+              >
+                {selected.includes(blog.id) ? (
+                  <CheckSquare className="w-5 h-5 text-primary-600" />
+                ) : (
+                  <Square className="w-5 h-5 text-secondary-400" />
+                )}
+              </button>
+
+              {/* Blog info */}
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between mb-2">
+                  <Link 
+                    to={`/blog/${blog.id}/posts`}
+                    className="text-heading font-semibold text-lg hover:text-primary-600 transition-colors duration-200 group-hover:text-primary-600"
+                  >
+                    {blog.name}
+                  </Link>
+                  <a
+                    href={blog.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-2 text-secondary-400 hover:text-secondary-600 transition-colors"
+                    title="View blog"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                </div>
+
+                <p className="text-body text-sm mb-4 line-clamp-2">
+                  {blog.description || 'No description available for this blog.'}
+                </p>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-4">
+                    <div className="flex items-center space-x-1 text-caption">
+                      <FileText className="w-4 h-4" />
+                      <span>{blog.posts?.totalItems || 0} posts</span>
+                    </div>
+                    {blog.updated && (
+                      <div className="flex items-center space-x-1 text-caption">
+                        <Calendar className="w-4 h-4" />
+                        <span>{formatDate(blog.updated)}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Link 
+                      to={`/blog/${blog.id}/posts`}
+                      className="btn-sm btn-primary"
+                    >
+                      <Eye className="w-4 h-4 mr-1" />
+                      View
+                    </Link>
+                    <Link 
+                      to={`/blog/${blog.id}/settings`}
+                      className="btn-sm btn-ghost"
+                    >
+                      Settings
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Fetched posts results */}
       {Object.keys(fetchedPosts).length > 0 && (
-        <div className="mt-4">
-          <h3 className="font-bold">Fetched Posts Summary:</h3>
-          <ul>
-            {Object.entries(fetchedPosts).map(([blogId, posts]) => (
-              <li key={blogId}>
-                Blog <strong>{blogId}</strong>: {Array.isArray(posts) ? posts.length + ' posts' : 'Error fetching posts'}
-              </li>
-            ))}
-          </ul>
+        <div className="card">
+          <div className="card-header">
+            <h3 className="text-heading font-semibold">Bulk Fetch Results</h3>
+          </div>
+          <div className="space-y-3">
+            {Object.entries(fetchedPosts).map(([blogId, posts]) => {
+              const blog = blogs.find(b => b.id === blogId)
+              return (
+                <div key={blogId} className="flex items-center justify-between p-3 bg-secondary-50 rounded-lg">
+                  <div>
+                    <p className="font-medium text-subheading">{blog?.name || blogId}</p>
+                    <p className="text-caption">
+                      {Array.isArray(posts) 
+                        ? `Successfully fetched ${posts.length} posts` 
+                        : `Error: ${posts.message || 'Failed to fetch posts'}`
+                      }
+                    </p>
+                  </div>
+                  <div className={`badge ${Array.isArray(posts) ? 'badge-success' : 'badge-error'}`}>
+                    {Array.isArray(posts) ? 'Success' : 'Error'}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Empty state */}
+      {blogs.length === 0 && (
+        <div className="card max-w-md mx-auto">
+          <div className="text-center">
+            <div className="w-16 h-16 mx-auto mb-6 bg-primary-100 rounded-2xl flex items-center justify-center">
+              <Globe className="w-8 h-8 text-primary-600" />
+            </div>
+            <h3 className="text-heading text-xl mb-2">No Blogs Found</h3>
+            <p className="text-body mb-6">
+              Get started by creating your first blog or connecting an existing one.
+            </p>
+            <Link to="/blog/new" className="btn-primary">
+              <Plus className="w-4 h-4 mr-2" />
+              Create Your First Blog
+            </Link>
+          </div>
         </div>
       )}
     </div>

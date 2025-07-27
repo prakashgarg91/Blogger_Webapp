@@ -94,4 +94,32 @@ const AIModelSelector = ({ onModelChange, showLabel = true, className = '' }) =>
   );
 };
 
+// Add prop types for better type checking
+AIModelSelector.propTypes = {
+  onModelChange: function(props, propName, componentName) {
+    if (props[propName] && typeof props[propName] !== 'function') {
+      return new Error(
+        'Invalid prop `' + propName + '` of type `' + typeof props[propName] +
+        '` supplied to `' + componentName + '`, expected `function`.'
+      );
+    }
+  },
+  showLabel: function(props, propName, componentName) {
+    if (props[propName] !== undefined && typeof props[propName] !== 'boolean') {
+      return new Error(
+        'Invalid prop `' + propName + '` of type `' + typeof props[propName] +
+        '` supplied to `' + componentName + '`, expected `boolean`.'
+      );
+    }
+  },
+  className: function(props, propName, componentName) {
+    if (props[propName] !== undefined && typeof props[propName] !== 'string') {
+      return new Error(
+        'Invalid prop `' + propName + '` of type `' + typeof props[propName] +
+        '` supplied to `' + componentName + '`, expected `string`.'
+      );
+    }
+  }
+};
+
 export default AIModelSelector;

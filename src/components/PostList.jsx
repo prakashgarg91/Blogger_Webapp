@@ -571,9 +571,36 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
     }
   }
 
-  if (loading) return <div className="text-center text-lg">Loading posts...</div>
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <div className="flex items-center space-x-3">
+          <div className="spinner w-6 h-6"></div>
+          <span className="text-body text-lg">Loading posts...</span>
+        </div>
+      </div>
+    )
+  }
 
-  if (error) return <div className="text-center text-red-500 text-lg">Error: {error}</div>
+  if (error) {
+    return (
+      <div className="card max-w-md mx-auto">
+        <div className="text-center">
+          <div className="w-12 h-12 mx-auto mb-4 bg-accent-100 rounded-lg flex items-center justify-center">
+            <Trash2 className="w-6 h-6 text-accent-600" />
+          </div>
+          <h3 className="text-heading text-lg mb-2">Error Loading Posts</h3>
+          <p className="text-body mb-4">{error}</p>
+          <button 
+            onClick={() => window.location.reload()} 
+            className="btn-primary"
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   const filteredPosts = posts.filter(post => {
     const matchesSearch = searchTerm === '' || 
@@ -588,21 +615,27 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
     <div className="flex gap-6">
       {/* Main Content */}
       <div className="flex-1">
-        <h2 className="text-2xl font-bold mb-4">Posts</h2>
+        <h1 className="text-3xl font-bold text-heading mb-2">Posts</h1>
+        <p className="text-body mb-4">Manage and organize your blog posts</p>
         <div className="flex justify-between items-center mb-4">
-          <Link to={`/blog/${blogId}/post/new`} className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">New Post</Link>
+          <Link to={`/blog/${blogId}/post/new`} className="btn-primary">
+            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            New Post
+          </Link>
           <div className="flex items-center space-x-4">
             <input
               type="text"
               placeholder="Search posts by title or content..."
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="input"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
             <input
               type="text"
               placeholder="Filter by label..."
-              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              className="input"
               value={filterLabel}
               onChange={(e) => setFilterLabel(e.target.value)}
             />
@@ -721,7 +754,7 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredPosts.map(post => (
-            <div key={post.id} className="bg-white p-4 rounded-lg shadow-md flex flex-col justify-between">
+            <div key={post.id} className="card group hover:shadow-medium transition-all duration-200">
               <div className="flex items-start">
                 <input
                   type="checkbox"
@@ -731,13 +764,13 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
                 />
                 <div>
                   <h3 className="text-xl font-semibold mb-2">
-                    <Link to={`/blog/${blogId}/post/${post.id}/edit`} className="text-blue-600 hover:underline">
+                    <Link to={`/blog/${blogId}/post/${post.id}/edit`} className="text-heading hover:text-primary-600 transition-colors">
                       {post.title}
                     </Link>
                   </h3>
-                  <p className="text-gray-600 text-sm mb-4 line-clamp-3">{post.content}</p>
+                  <p className="text-body text-sm mb-4 line-clamp-3">{post.content}</p>
                   {post.commentCount !== undefined && (
-                    <p className="text-gray-500 text-xs">Comments: {post.commentCount}</p>
+                    <p className="text-caption">Comments: {post.commentCount}</p>
                   )}
                 </div>
               </div>
