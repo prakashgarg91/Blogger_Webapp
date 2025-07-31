@@ -17,6 +17,8 @@ export default function PostEditor() {
   const [labels, setLabels] = useState([]) // Add labels state
   const [location, setLocation] = useState('') // Add location state
   const [published, setPublished] = useState('') // For scheduled posts
+  const [isScheduled, setIsScheduled] = useState(false) // Add scheduling flag
+  const [scheduleLoading, setScheduleLoading] = useState(false) // Add schedule loading state
   const [loading, setLoading] = useState(!!postId)
   const [geminiPrompt, setGeminiPrompt] = useState('')
   const [selectedModel, setSelectedModel] = useState(aiService.getSelectedModel()) // Add model selection state
@@ -314,35 +316,66 @@ Make sure the content is:
     setError(null)
     setSuccessMessage(null)
     try {
-      const post = { 
-        title, 
-        content, 
-        labels: labels // Blogger API supports labels array
-      }
-      
-      // Add summary to content as HTML comment for storage (since customMetaData is not supported)
-      if (summary) {
-        post.content = `<!-- Summary: ${summary} -->\n${content}`
-      }
-      
-      // Add location as a label if it exists (since location field is not supported as string)
-      if (location) {
-        post.labels = [...labels, `Location:${location}`]
-      }
-      
-      if (published) {
-        post.published = new Date(published).toISOString()
-      }
-      if (postId) {
-        await bloggerApi.updatePost(blogId, postId, post, accessToken)
-        setSuccessMessage('Post updated successfully!')
+      if (isScheduled && published) {
+        // Schedule the post via backend
+        setScheduleLoading(true)
+        try {
+          const postData = {
+            title,
+            content,
+            labels: labels,
+            accessToken
+          }
+          
+          if (summary) {
+            postData.content = `<!-- Summary: ${summary} -->\n${content}`
+          }
+          
+          if (location) {
+            postData.labels = [...labels, `Location:${location}`]
+          }
+          
+          const response = await axios.post('/api/schedule', {
+            blogId,
+            post: postData,
+            publishDate: published
+          })
+          
+          setSuccessMessage(`Post scheduled for ${new Date(published).toLocaleString()}!`)
+          // Clear the draft after successful scheduling
+          if (!postId) {
+            localStorage.removeItem(`draft_${blogId}_new`)
+          }
+        } catch (err) {
+          console.error('Error scheduling post:', err)
+          setError('Failed to schedule post. Please check the console for details.')
+        } finally {
+          setScheduleLoading(false)
+        }
       } else {
-        await bloggerApi.createPost(blogId, post, accessToken)
-        setSuccessMessage('Post created successfully!')
-        // Clear the draft after successful save
-        localStorage.removeItem(`draft_${blogId}_new`)
-        // Optionally navigate to the new post or update the URL
-        // navigate(`/blog/${blogId}/posts/${newPost.id}`)
+        // Immediate publish
+        const post = {
+          title,
+          content,
+          labels: labels
+        }
+        
+        if (summary) {
+          post.content = `<!-- Summary: ${summary} -->\n${content}`
+        }
+        
+        if (location) {
+          post.labels = [...labels, `Location:${location}`]
+        }
+        
+        if (postId) {
+          await bloggerApi.updatePost(blogId, postId, post, accessToken)
+          setSuccessMessage('Post updated successfully!')
+        } else {
+          await bloggerApi.createPost(blogId, post, accessToken)
+          setSuccessMessage('Post created successfully!')
+          localStorage.removeItem(`draft_${blogId}_new`)
+        }
       }
     } catch (err) {
       console.error('Error submitting post:', err)
@@ -655,14 +688,30 @@ Make sure the content is:
       </div>
 
       <div className="mb-4">
-        <label htmlFor="published" className="block text-gray-700 text-sm font-bold mb-2">Publish Date (Optional)</label>
-        <input
-          id="published"
-          type="datetime-local"
-          className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-          value={published}
-          onChange={e => setPublished(e.target.value)}
-        />
+        <label className="flex items-center mb-2">
+          <input
+            type="checkbox"
+            checked={isScheduled}
+            onChange={(e) => setIsScheduled(e.target.checked)}
+            className="form-checkbox h-5 w-5 text-blue-600"
+          />
+          <span className="ml-2 text-gray-700 font-bold">Schedule this post</span>
+        </label>
+        
+        {isScheduled && (
+          <div className="mt-2">
+            <label htmlFor="published" className="block text-gray-700 text-sm font-bold mb-2">Publish Date & Time</label>
+            <input
+              id="published"
+              type="datetime-local"
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              value={published}
+              onChange={e => setPublished(e.target.value)}
+              min={new Date().toISOString().slice(0, 16)}
+              required
+            />
+          </div>
+        )}
       </div>
 
       <AIModelSelector 

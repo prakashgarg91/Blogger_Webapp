@@ -10,42 +10,47 @@ The Blogger Manager is a client-side web application designed to streamline the 
 
 ## 2. Architectural Overview
 
-The application follows a Single Page Application (SPA) architecture, built primarily with React. It is a frontend-only application, meaning all logic and API calls are handled directly from the client-side.
+The application follows a hybrid architecture with a React frontend and Node.js backend service:
+
+* **Frontend**: Single Page Application (SPA) built with React, handling UI interactions and rendering
+* **Backend**: Node.js/Express service that handles scheduled publishing, database operations, and secure API integrations
 
 **High-Level Diagram:**
 
 ```
 +-------------------+       +---------------------+       +---------------------+
 |                   |       |                     |       |                     |
-|  User Interface   |------>|  React Components   |------>|  Blogger API        |
-|  (HTML, CSS, JS)  |<------|  (State, Logic)     |<------|  (Google OAuth2)    |
+|  User Interface   |------>|  React Components   |------>|  Backend Service    |
+|  (HTML, CSS, JS)  |<------|  (State, Logic)     |<------|  (Node.js/Express)  |
 |                   |       |                     |       |                     |
 +-------------------+       +---------------------+       +---------------------+
-                                      |
-                                      | (API Calls)
-                                      V
-                          +---------------------+
-                          |                     |
-                          |  Gemini API         |
-                          |  (AI Content)       |
-                          |                     |
-                          +---------------------+
-                                      |
-                                      | (API Calls)
-                                      V
-                          +---------------------+
-                          |                     |
-                          |  Perplexity API     |
-                          |  (Content Research) |
-                          |                     |
-                          +---------------------+
+                                      |                           |
+                                      | (API Calls)               | (API Calls)
+                                      V                           V
+                          +---------------------+       +---------------------+
+                          |                     |       |                     |
+                          |  Gemini API         |       |  Blogger API        |
+                          |  (AI Content)       |       |  (Google OAuth2)    |
+                          |                     |       |                     |
+                          +---------------------+       +---------------------+
+                                      |                           |
+                                      | (API Calls)               | (Database)
+                                      V                           V
+                          +---------------------+       +---------------------+
+                          |                     |       |                     |
+                          |  Perplexity API     |       |  MongoDB            |
+                          |  (Content Research) |       |  (Scheduled Posts)  |
+                          |                     |       |                     |
+                          +---------------------+       +---------------------+
 ```
 
 **Key Architectural Decisions:**
 
-*   **Client-Side Only:** All API interactions are made directly from the browser. This simplifies deployment but means sensitive API keys (for Gemini, Perplexity) are exposed in the client-side code (though typically obfuscated by build processes and environment variables). For truly enterprise-level security and complex integrations (like social media cross-posting), a dedicated backend service would be required to proxy API calls and manage secrets.
-*   **Component-Based UI:** React's component-based structure promotes reusability and modularity.
-*   **Centralized Authentication:** Google OAuth2 is used for user authentication, and the access token is managed globally via React Context.
+*   **Client-Server Separation:** The frontend communicates with our backend service for operations that require persistence or scheduling. The backend handles all database operations and scheduled tasks.
+*   **Database (MongoDB):** Used to store scheduled posts and their status. The backend service manages all database interactions.
+*   **Component-Based UI:** React's component-based structure promotes reusability and modularity in the frontend.
+*   **Centralized Authentication:** Google OAuth2 is used for user authentication. The frontend handles user login and passes access tokens to the backend for authenticated requests.
+*   **Cron-based Scheduling:** The backend uses node-cron to regularly check for scheduled posts ready to publish.
 
 ## 3. Key Technologies
 
@@ -92,6 +97,24 @@ To set up the development environment, install dependencies, and run the applica
     npm test
     ```
 
+5.  **Backend Setup:**
+    1. Install MongoDB (if not already installed) and start the MongoDB service.
+    2. Navigate to the `backend` directory and install dependencies:
+        ```bash
+        cd backend
+        npm install
+        ```
+    3. Create a `.env` file in the `backend` directory with the following content:
+        ```
+        MONGODB_URI=mongodb://localhost:27017/blogger_webapp
+        PORT=3001
+        ```
+    4. Start the backend server:
+        ```bash
+        node index.js
+        ```
+        The backend will be available at `http://localhost:3001`
+
 ## 5. Codebase Structure
 
 The project follows a standard React application structure:
@@ -118,6 +141,11 @@ D:/Github/Blogger_Webapp/
 ├───.git/                 # Git version control directory
 ├───.vscode/              # VS Code editor settings
 │   └───tasks.json
+├───backend/              # Node.js backend for scheduling and automation
+│   ├───index.js          # Main backend server file
+│   ├───package.json      # Backend dependencies
+│   └───models/           # MongoDB models
+│       └───ScheduledPost.js # Scheduled post schema
 ├───dist/                 # Build output directory (generated)
 ├───node_modules/         # Node.js dependencies (generated)
 ├───public/               # Static assets
@@ -250,8 +278,13 @@ This section details the features implemented and planned, along with their curr
 - [x] Support all CRUD operations for posts (create, read, update, delete)
 - [x] Implement functionality to update existing blog posts
 - [x] Implement functionality to post new blog posts
-- [x] Implement post scheduling
 - [x] Implement blog settings management (title, description, privacy)
+
+### Scheduling Service
+- [x] Implement Node.js backend service for scheduling
+- [x] Create MongoDB storage for scheduled posts
+- [x] Add cron-based publishing service
+- [x] Implement scheduling UI in PostEditor component
 
 ### AI Integration
 - [x] Integrate Gemini API for generating new blog post content
