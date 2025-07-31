@@ -9,7 +9,15 @@
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "test": "jest",
-    "health-check": "node health-check.js"
+    "health-check": "node health-check.js",
+    "test:e2e": "node e2e-tests/testRunner.js",
+    "start": "node backend/index.js",
+    "install:all": "npm install && cd backend && npm install",
+    "build:prod": "NODE_ENV=production npm run build",
+    "deploy:local": "deploy.bat local",
+    "deploy:aws": "deploy.bat aws",
+    "deploy:azure": "deploy.bat azure",
+    "deploy:gcp": "deploy.bat gcp"
   },
   "dependencies": {
     "@react-oauth/google": "^0.12.2",
@@ -42,6 +50,11 @@
     "jest": "^30.0.4",
     "jest-environment-jsdom": "^30.0.4",
     "vite": "^4.2.0",
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.4.5",
+    "@aws-sdk/client-cloudformation": "^3.470.0",
+    "@google-cloud/resource-manager": "^3.13.0",
+    "@azure/arm-resources": "^10.0.0",
+    "sqlite3": "^5.1.7",
+    "csv-writer": "^1.6.0"
   }
 }

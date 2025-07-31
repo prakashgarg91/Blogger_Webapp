@@ -1,0 +1,23 @@
+{
+  "resources": [
+    {
+      "name": "blog-database",
+      "type": "sqladmin.v1beta4.instance",
+      "properties": {
+        "databaseVersion": "POSTGRES_15",
+        "settings": {
+          "tier": "db-f1-micro",
+          "dataDiskSizeGb": 20,
+          "ipConfiguration": {
+            "authorizedNetworks": [
+              {
+                "value": "0.0.0.0/0"
+              }
+            ]
+          }
+        },
+        "rootPassword": "${DB_PASSWORD}"
+      }
+    }
+  ]
+}
