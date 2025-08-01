@@ -2,6 +2,7 @@ import React from 'react'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { LogOut, Home, FileText, Settings, ChevronRight } from 'lucide-react'
+import { IconButton, Button } from './ui'
 
 export default function Header() {
   const { user, setAccessToken } = useAuth()
@@ -99,13 +100,15 @@ export default function Header() {
                 </div>
 
                 {/* Logout button */}
-                <button
+                <IconButton
                   onClick={handleLogout}
-                  className="btn-ghost p-2 text-accent-600 hover:text-accent-700 hover:bg-accent-50"
-                  title="Logout"
+                  variant="ghost"
+                  size="medium"
+                  tooltip="Logout"
+                  className="text-accent-600 hover:text-accent-700"
                 >
-                  <LogOut className="w-5 h-5" />
-                </button>
+                  <LogOut />
+                </IconButton>
               </>
             )}
           </div>
@@ -136,39 +139,45 @@ export default function Header() {
               {/* Quick actions */}
               {blogId && (
                 <div className="flex items-center space-x-2">
-                  <Link
+                  <Button
+                    as={Link}
                     to={`/blog/${blogId}/posts`}
-                    className={`btn-sm ${
-                      location.pathname.includes('/posts') 
-                        ? 'btn-primary' 
-                        : 'btn-ghost'
-                    }`}
+                    variant={location.pathname.includes('/posts') ? 'primary' : 'ghost'}
+                    size="small"
+                    icon={<FileText />}
+                    className="transition-all duration-200"
                   >
-                    <FileText className="w-4 h-4 mr-1" />
                     Posts
-                  </Link>
-                  <Link
+                  </Button>
+                  <Button
+                    as={Link}
                     to={`/blog/${blogId}/pages`}
-                    className={`btn-sm ${
-                      location.pathname.includes('/pages') 
-                        ? 'btn-primary' 
-                        : 'btn-ghost'
-                    }`}
+                    variant={location.pathname.includes('/pages') ? 'primary' : 'ghost'}
+                    size="small"
+                    icon={<FileText />}
+                    className="transition-all duration-200"
                   >
-                    <FileText className="w-4 h-4 mr-1" />
                     Pages
-                  </Link>
-                  <Link
+                  </Button>
+                  <Button
+                    as={Link}
                     to={`/blog/${blogId}/settings`}
-                    className={`btn-sm ${
-                      location.pathname.includes('/settings') 
-                        ? 'btn-primary' 
-                        : 'btn-ghost'
-                    }`}
+                    variant={location.pathname.includes('/settings') ? 'primary' : 'ghost'}
+                    size="small"
+                    icon={<Settings />}
+                    className="transition-all duration-200"
                   >
-                    <Settings className="w-4 h-4 mr-1" />
                     Settings
-                  </Link>
+                  </Button>
+                  <Button
+                    as={Link}
+                    to="/button-test"
+                    variant="outline"
+                    size="small"
+                    className="transition-all duration-200 ml-2 border-dashed"
+                  >
+                    UI Test
+                  </Button>
                 </div>
               )}
             </div>

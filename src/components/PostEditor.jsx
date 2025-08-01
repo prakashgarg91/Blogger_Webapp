@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
 import aiService from '../services/aiService'
 import AIModelSelector from './AIModelSelector'
+import { Button } from './ui'
 
 export default function PostEditor() {
   const { blogId, postId } = useParams()
@@ -486,14 +487,17 @@ Make sure the content is:
           onChange={e => setTitle(e.target.value)}
           required
         />
-        <button
+        <Button
           type="button"
           onClick={handleGenerateTitle}
-          className="mt-2 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+          variant="info"
+          size="medium"
+          loading={generatingContent}
           disabled={generatingContent}
+          className="mt-2"
         >
           {generatingContent ? 'Generating...' : 'Generate Title (AI)'}
-        </button>
+        </Button>
       </div>
 
       <div className="mb-4">
@@ -505,14 +509,17 @@ Make sure the content is:
           value={summary}
           onChange={e => setSummary(e.target.value)}
         />
-        <button
+        <Button
           type="button"
           onClick={handleGenerateSummary}
-          className="mt-2 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+          variant="info"
+          size="medium"
+          loading={generatingContent}
           disabled={generatingContent}
+          className="mt-2"
         >
           {generatingContent ? 'Generating...' : 'Generate Summary (AI)'}
-        </button>
+        </Button>
       </div>
 
       {/* Labels Management */}
@@ -525,13 +532,15 @@ Make sure the content is:
               className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800"
             >
               {label}
-              <button
+              <Button
                 type="button"
                 onClick={() => setLabels(labels.filter((_, i) => i !== index))}
-                className="ml-2 text-blue-600 hover:text-blue-800"
+                variant="ghost"
+                size="small"
+                className="ml-2 text-blue-600 hover:text-blue-800 p-1 min-h-auto"
               >
                 ×
-              </button>
+              </Button>
             </span>
           ))}
         </div>
@@ -550,14 +559,17 @@ Make sure the content is:
             }
           }}
         />
-        <button
+        <Button
           type="button"
           onClick={handleGenerateLabels}
-          className="mt-2 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline mr-2"
+          variant="success"
+          size="medium"
+          loading={generatingLabels}
           disabled={generatingLabels}
+          className="mt-2 mr-2"
         >
           {generatingLabels ? 'Generating...' : 'Generate Labels (AI)'}
-        </button>
+        </Button>
         <span className="text-xs text-gray-600">Press Enter to add manual labels, or use AI to generate relevant tags</span>
       </div>
 
@@ -571,14 +583,17 @@ Make sure the content is:
           value={location}
           onChange={e => setLocation(e.target.value)}
         />
-        <button
+        <Button
           type="button"
           onClick={handleGenerateLocation}
-          className="mt-2 bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+          variant="warning"
+          size="medium"
+          loading={generatingLocation}
           disabled={generatingLocation}
+          className="mt-2"
         >
           {generatingLocation ? 'Detecting...' : 'Detect Location (AI)'}
-        </button>
+        </Button>
       </div>
 
       {/* Gemini API Integration */}
@@ -602,14 +617,16 @@ Make sure the content is:
           value={geminiPrompt}
           onChange={e => setGeminiPrompt(e.target.value)}
         />
-        <button
+        <Button
           type="button"
           onClick={handleGenerateContent}
-          className="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+          variant="info"
+          size="medium"
+          loading={generatingContent}
           disabled={generatingContent}
         >
           {generatingContent ? 'Generating...' : 'Generate Content'}
-        </button>
+        </Button>
         {/* Ensure generated content is SEO-friendly and up-to-date by refining prompts and reviewing output. */}
       </div>
 
@@ -623,14 +640,16 @@ Make sure the content is:
           value={perplexityQuery}
           onChange={e => setPerplexityQuery(e.target.value)}
         />
-        <button
+        <Button
           type="button"
           onClick={handleSearchContent}
-          className="bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+          variant="warning"
+          size="medium"
+          loading={searchingContent}
           disabled={searchingContent}
         >
           {searchingContent ? 'Searching...' : 'Search Content'}
-        </button>
+        </Button>
       </div>
 
       {/* AI Blog Post Generator */}
@@ -673,14 +692,17 @@ Make sure the content is:
           />
         </div>
 
-        <button
+        <Button
           type="button"
           onClick={handleGenerateCompleteBlogPost}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded focus:outline-none focus:shadow-outline w-full"
+          variant="primary"
+          size="large"
+          fullWidth
+          loading={generatingBlogPost}
           disabled={generatingBlogPost || !blogTopic.trim()}
         >
           {generatingBlogPost ? '🔄 Creating Blog Post...' : '✨ Generate Complete Blog Post'}
-        </button>
+        </Button>
         
         <p className="text-xs text-gray-600 mt-2">
           This will automatically populate title, content, summary, labels, and location fields below.
@@ -733,19 +755,24 @@ Make sure the content is:
       </div>
       {error && <p className="text-red-500 text-xs italic mb-4">{error}</p>}
       <div className="flex items-center justify-between">
-        <button type="submit" className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+        <Button
+          type="submit"
+          variant="primary"
+          size="medium"
+          loading={submitting}
           disabled={submitting || generatingContent || searchingContent}
         >
           {submitting ? 'Saving...' : (postId ? 'Update Post' : 'Create Post')}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => navigate(`/blog/${blogId}/posts`)}
-          className="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+          variant="secondary"
+          size="medium"
           disabled={submitting}
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </form>
   )

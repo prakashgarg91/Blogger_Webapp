@@ -31,7 +31,13 @@
     "react-dom": "^18.2.0",
     "react-quill": "^2.0.0",
     "react-router-dom": "^6.8.1",
-    "tailwindcss": "^3.2.7"
+    "tailwindcss": "^3.2.7",
+    "clsx": "^2.0.0",
+    "tailwind-merge": "^2.0.0",
+    "node-cron": "^3.0.3",
+    "googleapis": "^126.0.1",
+    "natural": "^6.12.0",
+    "fs": "^0.0.1-security"
   },
   "devDependencies": {
     "@babel/preset-env": "^7.28.0",
@@ -52,8 +58,8 @@
     "vite": "^4.2.0",
     "dotenv": "^16.4.5",
     "@aws-sdk/client-cloudformation": "^3.470.0",
-    "@google-cloud/resource-manager": "^3.13.0",
-    "@azure/arm-resources": "^10.0.0",
+    "@google-cloud/resource-manager": "^3.0.0",
+    "@azure/arm-resources": "^5.2.0",
     "sqlite3": "^5.1.7",
     "csv-writer": "^1.6.0"
   }

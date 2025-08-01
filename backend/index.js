@@ -1,5 +1,3 @@
-ackend/index.js</path>
-<content lines="43">
 const express = require('express');
 const mongoose = require('mongoose');
 const cron = require('node-cron');
@@ -7,6 +5,7 @@ const axios = require('axios');
 const cors = require('cors');
 const ScheduledPost = require('./models/ScheduledPost');
 const configRoutes = require('./routes/configRoutes'); // Added config routes
+const autoBlogRoutes = require('./routes/autoBlogRoutes'); // Auto blog routes
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -35,6 +34,7 @@ mongoose.connect('mongodb://localhost:27017/blogger_webapp', {
 
 // Routes
 app.use('/api/config', configRoutes); // Added config routes
+app.use('/api/auto-blog', autoBlogRoutes); // Auto blog routes
 
 app.post('/api/schedule', async (req, res) => {
   try {

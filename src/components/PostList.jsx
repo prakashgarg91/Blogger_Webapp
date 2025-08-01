@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Trash2 } from 'lucide-react'
+import { Trash2, Plus } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
 import aiService from '../services/aiService'
 import AIModelSelector from './AIModelSelector'
+import { Button, IconButton } from './ui'
 
 export default function PostList() {
   const { blogId } = useParams()
@@ -591,12 +592,12 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
           </div>
           <h3 className="text-heading text-lg mb-2">Error Loading Posts</h3>
           <p className="text-body mb-4">{error}</p>
-          <button 
-            onClick={() => window.location.reload()} 
-            className="btn-primary"
+          <Button
+            onClick={() => window.location.reload()}
+            variant="primary"
           >
             Try Again
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -618,12 +619,14 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
         <h1 className="text-3xl font-bold text-heading mb-2">Posts</h1>
         <p className="text-body mb-4">Manage and organize your blog posts</p>
         <div className="flex justify-between items-center mb-4">
-          <Link to={`/blog/${blogId}/post/new`} className="btn-primary">
-            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-            </svg>
+          <Button
+            as={Link}
+            to={`/blog/${blogId}/post/new`}
+            variant="primary"
+            icon={<Plus />}
+          >
             New Post
-          </Link>
+          </Button>
           <div className="flex items-center space-x-4">
             <input
               type="text"
@@ -664,13 +667,14 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
                     value={newLabel}
                     onChange={(e) => setNewLabel(e.target.value)}
                   />
-                  <button
-                    className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50"
+                  <Button
+                    variant="success"
+                    size="small"
                     onClick={handleBulkLabelUpdate}
-                    disabled={updatingLabels}
+                    loading={updatingLabels}
                   >
-                    {updatingLabels ? 'Applying...' : 'Apply Label'}
-                  </button>
+                    Apply Label
+                  </Button>
                 </div>
               </div>
               
@@ -684,13 +688,14 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
                     value={newLocation}
                     onChange={(e) => setNewLocation(e.target.value)}
                   />
-                  <button
-                    className="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+                  <Button
+                    variant="info"
+                    size="small"
                     onClick={handleBulkLocationUpdate}
-                    disabled={updatingLocation}
+                    loading={updatingLocation}
                   >
-                    {updatingLocation ? 'Updating...' : 'Update Location'}
-                  </button>
+                    Update Location
+                  </Button>
                 </div>
               </div>
               
@@ -704,13 +709,14 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
                     value={newDescription}
                     onChange={(e) => setNewDescription(e.target.value)}
                   />
-                  <button
-                    className="px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 disabled:opacity-50"
+                  <Button
+                    variant="primary"
+                    size="small"
                     onClick={handleBulkDescriptionUpdate}
-                    disabled={updatingDescription}
+                    loading={updatingDescription}
                   >
-                    {updatingDescription ? 'Updating...' : 'Update Description'}
-                  </button>
+                    Update Description
+                  </Button>
                 </div>
               </div>
             </div>
@@ -781,21 +787,26 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
                 >
                   Comments
                 </Link>
-                <button
+                <Button
+                  variant="link"
+                  size="small"
                   onClick={() => {
                     setShowDatePicker(post.id)
                     setSelectedPostDate(post.published ? new Date(post.published).toISOString().slice(0, 16) : '')
                   }}
-                  className="text-blue-600 hover:text-blue-800 flex items-center text-sm"
+                  className="text-blue-600 hover:text-blue-800"
                 >
                   Reorder
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="link"
+                  size="small"
                   onClick={() => handleDeletePost(post.id)}
-                  className="text-red-600 hover:text-red-800 flex items-center text-sm"
+                  className="text-red-600 hover:text-red-800"
+                  icon={<Trash2 className="h-4 w-4" />}
                 >
-                  <Trash2 className="h-4 w-4 mr-1" /> Delete
-                </button>
+                  Delete
+                </Button>
               </div>
               {showDatePicker === post.id && (
                 <div className="mt-2">
@@ -805,18 +816,22 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
                     onChange={(e) => setSelectedPostDate(e.target.value)}
                     className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
                   />
-                  <button
+                  <Button
+                    variant="info"
+                    size="small"
                     onClick={() => handleUpdatePublishDate(post.id, selectedPostDate)}
-                    className="mt-2 bg-blue-500 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded text-sm"
+                    className="mt-2"
                   >
                     Set Date
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="small"
                     onClick={() => setShowDatePicker(null)}
-                    className="mt-2 ml-2 bg-gray-500 hover:bg-gray-700 text-white font-bold py-1 px-3 rounded text-sm"
+                    className="mt-2 ml-2"
                   >
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -854,78 +869,51 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
               
               <div className="space-y-4">
                 <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <button
-                    className="w-full flex items-center justify-center px-4 py-3 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 disabled:opacity-50 transition-all duration-200"
+                  <Button
+                    variant="primary"
+                    size="medium"
                     onClick={handleAIBulkLabelUpdate}
-                    disabled={aiUpdatingLabels}
+                    loading={aiUpdatingLabels}
+                    fullWidth
+                    className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 border-purple-600"
+                    icon={!aiUpdatingLabels && <span>🏷️</span>}
                   >
-                    {aiUpdatingLabels ? (
-                      <>
-                        <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        AI Updating Labels...
-                      </>
-                    ) : (
-                      <>
-                        <span className="mr-2">🏷️</span>
-                        AI Bulk Label Update
-                      </>
-                    )}
-                  </button>
+                    AI Bulk Label Update
+                  </Button>
                   <p className="text-xs text-gray-600 mt-2">
                     Analyze content and optimize labels for SEO and website structure
                   </p>
                 </div>
                 
                 <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <button
-                    className="w-full flex items-center justify-center px-4 py-3 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-50 transition-all duration-200"
+                  <Button
+                    variant="info"
+                    size="medium"
                     onClick={handleAIBulkLocationUpdate}
-                    disabled={aiUpdatingLocation}
+                    loading={aiUpdatingLocation}
+                    fullWidth
+                    className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 border-indigo-600"
+                    icon={!aiUpdatingLocation && <span>📍</span>}
                   >
-                    {aiUpdatingLocation ? (
-                      <>
-                        <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        AI Detecting Locations...
-                      </>
-                    ) : (
-                      <>
-                        <span className="mr-2">📍</span>
-                        AI Bulk Location Update
-                      </>
-                    )}
-                  </button>
+                    AI Bulk Location Update
+                  </Button>
                   <p className="text-xs text-gray-600 mt-2">
                     Analyze content and detect relevant geographic locations
                   </p>
                 </div>
                 
                 <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <button
-                    className="w-full flex items-center justify-center px-4 py-3 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white font-medium rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 disabled:opacity-50 transition-all duration-200"
+                  <Button
+                    variant="success"
+                    size="medium"
                     onClick={handleAIBulkDescriptionGeneration}
-                    disabled={aiGeneratingDescriptions}
+                    loading={aiGeneratingDescriptions}
+                    fullWidth
+                    className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 border-green-600"
+                    icon={!aiGeneratingDescriptions && <span>📝</span>}
                   >
-                    {aiGeneratingDescriptions ? (
-                      <>
-                        <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                        AI Generating Descriptions...
-                      </>
-                    ) : (
-                      <>
-                        <span className="mr-2">📝</span>
-                        AI Bulk Description Generator
-                      </>
-                    )}
-                  </button>
+                    AI Bulk Description Generator
+                  </Button>
                   <p className="text-xs text-gray-600 mt-2">
                     Generate SEO-friendly meta descriptions for enhanced visibility
                   </p>

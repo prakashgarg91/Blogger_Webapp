@@ -12,6 +12,9 @@ import PageList from './components/PageList'
 import PageEditor from './components/PageEditor'
 import HealthCheck from './components/HealthCheck'
 import Login from './components/Login'
+import AutoBlogDashboard from './components/AutoBlogDashboard'
+import AutoBlogConfig from './components/AutoBlogConfig'
+import ButtonTest from './components/ButtonTest'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './hooks/useAuth'
 import './App.css'
@@ -43,6 +46,9 @@ function AppContent() {
             <Route path="/blog/:blogId/page/new" element={<PageEditor />} />
             <Route path="/blog/:blogId/page/:pageId/edit" element={<PageEditor />} />
             <Route path="/health-check" element={<HealthCheck />} />
+            <Route path="/auto-blog" element={<AutoBlogDashboard />} />
+            <Route path="/auto-blog/config" element={<AutoBlogConfig />} />
+            <Route path="/button-test" element={<ButtonTest />} />
           </Routes>
         </div>
       </main>

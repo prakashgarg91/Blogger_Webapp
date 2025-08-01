@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { bloggerApi } from '../services/bloggerApi'
 import { Link } from 'react-router-dom'
-import { 
-  Globe, 
-  FileText, 
-  Calendar, 
-  TrendingUp, 
+import {
+  Globe,
+  FileText,
+  Calendar,
+  TrendingUp,
   CheckSquare,
   Square,
   Download,
@@ -15,6 +15,7 @@ import {
   Eye,
   ExternalLink
 } from 'lucide-react'
+import { Button, IconButton } from './ui'
 
 export default function BlogList() {
   const { accessToken } = useAuth()
@@ -151,12 +152,12 @@ export default function BlogList() {
           </div>
           <h3 className="text-heading text-lg mb-2">Unable to Load Blogs</h3>
           <p className="text-body mb-4">{error}</p>
-          <button 
-            onClick={() => window.location.reload()} 
-            className="btn-primary"
+          <Button
+            onClick={() => window.location.reload()}
+            variant="primary"
           >
             Try Again
-          </button>
+          </Button>
         </div>
       </div>
     )
@@ -176,10 +177,14 @@ export default function BlogList() {
             Manage your blogs and content with powerful tools and insights
           </p>
         </div>
-        <Link to="/blog/new" className="btn-primary">
-          <Plus className="w-4 h-4 mr-2" />
+        <Button
+          as={Link}
+          to="/blog/new"
+          variant="primary"
+          icon={<Plus />}
+        >
           Create Blog
-        </Link>
+        </Button>
       </div>
 
       {/* Stats overview */}
@@ -227,16 +232,18 @@ export default function BlogList() {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-4">
               <label className="flex items-center space-x-2 cursor-pointer">
-                <button
+                <IconButton
                   onClick={handleSelectAll}
-                  className="p-1 rounded hover:bg-secondary-100 transition-colors"
+                  variant="ghost"
+                  size="small"
+                  className="hover:bg-secondary-100"
                 >
                   {selectAll ? (
                     <CheckSquare className="w-5 h-5 text-primary-600" />
                   ) : (
                     <Square className="w-5 h-5 text-secondary-400" />
                   )}
-                </button>
+                </IconButton>
                 <span className="text-subheading">
                   {selected.length > 0 ? `${selected.length} selected` : 'Select all blogs'}
                 </span>
@@ -245,23 +252,15 @@ export default function BlogList() {
             
             {selected.length > 0 && (
               <div className="flex items-center space-x-2">
-                <button
+                <Button
                   onClick={handleFetchPosts}
                   disabled={fetchingPosts}
-                  className="btn-outline"
+                  loading={fetchingPosts}
+                  variant="outline"
+                  icon={!fetchingPosts ? <Download /> : undefined}
                 >
-                  {fetchingPosts ? (
-                    <>
-                      <div className="spinner w-4 h-4 mr-2"></div>
-                      Fetching...
-                    </>
-                  ) : (
-                    <>
-                      <Download className="w-4 h-4 mr-2" />
-                      Fetch Posts
-                    </>
-                  )}
-                </button>
+                  {fetchingPosts ? 'Fetching...' : 'Fetch Posts'}
+                </Button>
               </div>
             )}
           </div>
@@ -274,16 +273,18 @@ export default function BlogList() {
           <div key={blog.id} className="card group hover:shadow-medium transition-all duration-200">
             <div className="flex items-start space-x-4">
               {/* Selection checkbox */}
-              <button
+              <IconButton
                 onClick={() => handleSelect(blog.id)}
-                className="p-1 rounded hover:bg-secondary-100 transition-colors mt-1"
+                variant="ghost"
+                size="small"
+                className="hover:bg-secondary-100 mt-1"
               >
                 {selected.includes(blog.id) ? (
                   <CheckSquare className="w-5 h-5 text-primary-600" />
                 ) : (
                   <Square className="w-5 h-5 text-secondary-400" />
                 )}
-              </button>
+              </IconButton>
 
               {/* Blog info */}
               <div className="flex-1 min-w-0">
@@ -294,15 +295,18 @@ export default function BlogList() {
                   >
                     {blog.name}
                   </Link>
-                  <a
+                  <IconButton
+                    as="a"
                     href={blog.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-2 text-secondary-400 hover:text-secondary-600 transition-colors"
-                    title="View blog"
+                    variant="ghost"
+                    size="small"
+                    tooltip="View blog"
+                    className="text-secondary-400 hover:text-secondary-600"
                   >
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
+                    <ExternalLink />
+                  </IconButton>
                 </div>
 
                 <p className="text-body text-sm mb-4 line-clamp-2">
@@ -324,19 +328,23 @@ export default function BlogList() {
                   </div>
 
                   <div className="flex items-center space-x-2">
-                    <Link 
+                    <Button
+                      as={Link}
                       to={`/blog/${blog.id}/posts`}
-                      className="btn-sm btn-primary"
+                      variant="primary"
+                      size="small"
+                      icon={<Eye />}
                     >
-                      <Eye className="w-4 h-4 mr-1" />
                       View
-                    </Link>
-                    <Link 
+                    </Button>
+                    <Button
+                      as={Link}
                       to={`/blog/${blog.id}/settings`}
-                      className="btn-sm btn-ghost"
+                      variant="ghost"
+                      size="small"
                     >
                       Settings
-                    </Link>
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -386,10 +394,14 @@ export default function BlogList() {
             <p className="text-body mb-6">
               Get started by creating your first blog or connecting an existing one.
             </p>
-            <Link to="/blog/new" className="btn-primary">
-              <Plus className="w-4 h-4 mr-2" />
+            <Button
+              as={Link}
+              to="/blog/new"
+              variant="primary"
+              icon={<Plus />}
+            >
               Create Your First Blog
-            </Link>
+            </Button>
           </div>
         </div>
       )}
