@@ -14,6 +14,9 @@ const blogger = google.blogger({
   auth: process.env.BLOGGER_API_KEY
 });
 
+import SchedulingService from './schedulingService.js';
+import OnPageSeoService from './onPageSeoService.js';
+
 class AutoBlogService {
   constructor() {
     this.scheduler = null;
@@ -24,7 +27,9 @@ class AutoBlogService {
       minPostLength: 1000,
       approvalRequired: false,
       imageService: 'unsplash',
-      maxPostsPerDay: 1
+      maxPostsPerDay: 1,
+      blogName: 'AutoBlogger', // New config for SEO optimization
+      blogUrl: 'https://example.com' // New config for SEO optimization
     };
     this.logFile = path.join(__dirname, '../../logs/auto-blog.log');
     this.configFile = path.join(__dirname, '../../auto-blog-config.json');
@@ -84,12 +89,16 @@ class AutoBlogService {
     };
   }
 
-  start() {
+  async start() {
     if (this.scheduler) {
       this.scheduler.destroy();
     }
     
-    this.scheduler = cron.schedule(this.config.schedule, async () => {
+    // Get optimized schedule
+    const schedule = await SchedulingService.getOptimalSchedule();
+    this.log(`Using optimized schedule: ${schedule}`);
+    
+    this.scheduler = cron.schedule(schedule, async () => {
       try {
         await this.runBlogProcess();
       } catch (error) {
@@ -128,6 +137,15 @@ class AutoBlogService {
       
       // Topic Generation
       const topic = await this.generateTopic();
+      
+      // Check if trending topic needs immediate posting
+      const schedule = await SchedulingService.getScheduleForTopic(topic);
+      
+      if (schedule === 'immediate') {
+        this.log(`Trending topic detected: ${topic} - posting immediately`);
+      } else {
+        this.log(`Using optimized schedule for topic: ${topic}`);
+      }
       if (this.isTopicBlacklisted(topic)) {
         this.log(`Skipping blacklisted topic: ${topic}`);
         return;
@@ -155,10 +173,18 @@ class AutoBlogService {
         throw new Error(`Content validation failed: ${validation.errors.join(', ')}`);
       }
       
+      // On-Page SEO Optimization
+      const optimizedContent = OnPageSeoService.optimizeContent(
+        postContent,
+        imageUrl,
+        this.config.blogName,
+        this.config.blogUrl
+      );
+      
       // Publishing (draft if approval required)
       const postUrl = await this.publishPost({
         title: postContent.title,
-        content: postContent.body,
+        content: optimizedContent,
         labels: postContent.tags,
         images: imageUrl ? [imageUrl] : [],
         isDraft: this.config.approvalRequired

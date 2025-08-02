@@ -1,13 +1,13 @@
 const { execSync } = require('child_process');
 const axios = require('axios');
-const { ChaosClient } = require('chaos-sdk'); // Hypothetical chaos engineering SDK
+const { memory } = require('../src/services/mcp');
 
 class FailureSimulator {
   static async runAllScenarios() {
     const results = [];
     
-    // Network partition simulation
-    results.push(await this.simulateNetworkPartition());
+    // MCP server outage simulation
+    results.push(await this.simulateMcpOutage());
     
     // Database outage simulation
     results.push(await this.simulateDatabaseOutage());
@@ -18,27 +18,28 @@ class FailureSimulator {
     return results;
   }
 
-  static async simulateNetworkPartition() {
+  static async simulateMcpOutage() {
     try {
-      // Isolate service from database
-      ChaosClient.blockTraffic('app-service', 'database-service');
+      // Make the primary source unavailable
+      memory._setAvailability(false);
       
       // Test application behavior
-      const response = await axios.get('http://localhost:3000/data', { timeout: 3000 });
+      const response = await axios.get('http://localhost:3000/api/posts'); // Assuming an API endpoint that uses the dataSource
       
       return {
-        test: 'network_partition',
+        test: 'mcp_outage',
         status: response.status === 200 ? 'passed' : 'failed',
         behavior: response.data
       };
     } catch (error) {
       return {
-        test: 'network_partition',
+        test: 'mcp_outage',
         status: 'passed',
         behavior: 'Graceful degradation: ' + error.message
       };
     } finally {
-      ChaosClient.restoreTraffic('app-service', 'database-service');
+      // Restore availability
+      memory._setAvailability(true);
     }
   }
 

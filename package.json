@@ -9,6 +9,8 @@
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
     "health-check": "node health-check.js",
     "test:e2e": "node e2e-tests/testRunner.js",
     "start": "node backend/index.js",
