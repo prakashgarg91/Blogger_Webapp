@@ -1,0 +1,11 @@
+{
+  "schedule": "0 10 * * *",
+  "topicBlacklist": [],
+  "tone": "casual",
+  "minPostLength": 1000,
+  "approvalRequired": false,
+  "imageService": "unsplash",
+  "maxPostsPerDay": 1,
+  "blogName": "AutoBlogger",
+  "blogUrl": "https://example.com"
+}

@@ -1,5 +1,3 @@
-ackend/models/ScheduledPost.js</path>
-<content lines="22">
 const mongoose = require('mongoose');
 
 const scheduledPostSchema = new mongoose.Schema({

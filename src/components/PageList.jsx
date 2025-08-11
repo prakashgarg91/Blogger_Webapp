@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Trash2 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
-import { bloggerApi } from '../services/bloggerApi'
+import bloggerApi from '../services/bloggerApi'
 
 export default function PageList() {
   const { blogId } = useParams()

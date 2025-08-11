@@ -1,23 +1,702 @@
 {
+  "imports": [
+    {
+      "path": "templates/network.py"
+    },
+    {
+      "path": "templates/compute.py"
+    },
+    {
+      "path": "templates/storage.py"
+    },
+    {
+      "path": "templates/security.py"
+    }
+  ],
   "resources": [
     {
-      "name": "blog-database",
-      "type": "sqladmin.v1beta4.instance",
+      "name": "blogger-webapp-network",
+      "type": "network.py",
       "properties": {
-        "databaseVersion": "POSTGRES_15",
-        "settings": {
-          "tier": "db-f1-micro",
-          "dataDiskSizeGb": 20,
-          "ipConfiguration": {
-            "authorizedNetworks": [
+        "environment": "$(ref.project-config.environment)",
+        "region": "$(ref.project-config.region)",
+        "vpcCidr": "10.0.0.0/16",
+        "subnetCidr": "10.0.1.0/24"
+      }
+    },
+    {
+      "name": "project-config",
+      "type": "runtimeconfig.v1beta1.config",
+      "properties": {
+        "config": "blogger-webapp-config",
+        "description": "Configuration for Blogger Webapp deployment"
+      }
+    },
+    {
+      "name": "environment-variable",
+      "type": "runtimeconfig.v1beta1.variable",
+      "properties": {
+        "parent": "$(ref.project-config.name)",
+        "variable": "environment",
+        "text": "production"
+      }
+    },
+    {
+      "name": "region-variable",
+      "type": "runtimeconfig.v1beta1.variable",
+      "properties": {
+        "parent": "$(ref.project-config.name)",
+        "variable": "region",
+        "text": "us-central1"
+      }
+    },
+    {
+      "name": "blogger-webapp-vpc",
+      "type": "compute.v1.network",
+      "properties": {
+        "autoCreateSubnetworks": false,
+        "routingConfig": {
+          "routingMode": "REGIONAL"
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-subnet",
+      "type": "compute.v1.subnetwork",
+      "properties": {
+        "network": "$(ref.blogger-webapp-vpc.selfLink)",
+        "ipCidrRange": "10.0.1.0/24",
+        "region": "us-central1",
+        "privateIpGoogleAccess": true,
+        "logConfig": {
+          "enable": true,
+          "flowSampling": 0.5,
+          "aggregationInterval": "INTERVAL_10_MIN"
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-firewall-allow-internal",
+      "type": "compute.v1.firewall",
+      "properties": {
+        "network": "$(ref.blogger-webapp-vpc.selfLink)",
+        "sourceRanges": ["10.0.0.0/16"],
+        "allowed": [
+          {
+            "IPProtocol": "tcp",
+            "ports": ["0-65535"]
+          },
+          {
+            "IPProtocol": "udp",
+            "ports": ["0-65535"]
+          },
+          {
+            "IPProtocol": "icmp"
+          }
+        ],
+        "direction": "INGRESS",
+        "priority": 1000
+      }
+    },
+    {
+      "name": "blogger-webapp-firewall-allow-ssh",
+      "type": "compute.v1.firewall",
+      "properties": {
+        "network": "$(ref.blogger-webapp-vpc.selfLink)",
+        "sourceRanges": ["35.235.240.0/20"],
+        "allowed": [
+          {
+            "IPProtocol": "tcp",
+            "ports": ["22"]
+          }
+        ],
+        "targetTags": ["ssh-server"],
+        "direction": "INGRESS",
+        "priority": 1000
+      }
+    },
+    {
+      "name": "blogger-webapp-firewall-allow-http-https",
+      "type": "compute.v1.firewall",
+      "properties": {
+        "network": "$(ref.blogger-webapp-vpc.selfLink)",
+        "sourceRanges": ["0.0.0.0/0"],
+        "allowed": [
+          {
+            "IPProtocol": "tcp",
+            "ports": ["80", "443"]
+          }
+        ],
+        "targetTags": ["http-server", "https-server"],
+        "direction": "INGRESS",
+        "priority": 1000
+      }
+    },
+    {
+      "name": "blogger-webapp-nat-gateway",
+      "type": "compute.v1.router",
+      "properties": {
+        "network": "$(ref.blogger-webapp-vpc.selfLink)",
+        "region": "us-central1",
+        "nats": [
+          {
+            "name": "blogger-webapp-nat",
+            "natIpAllocateOption": "AUTO_ONLY",
+            "sourceSubnetworkIpRangesToNat": "ALL_SUBNETWORKS_ALL_IP_RANGES",
+            "logConfig": {
+              "enable": true,
+              "filter": "ERRORS_ONLY"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "blogger-webapp-kms-keyring",
+      "type": "cloudkms.v1.keyRing",
+      "properties": {
+        "keyRingId": "blogger-webapp-keyring",
+        "location": "us-central1"
+      }
+    },
+    {
+      "name": "blogger-webapp-kms-key",
+      "type": "cloudkms.v1.cryptoKey",
+      "properties": {
+        "parent": "$(ref.blogger-webapp-kms-keyring.name)",
+        "cryptoKeyId": "blogger-webapp-key",
+        "purpose": "ENCRYPT_DECRYPT",
+        "versionTemplate": {
+          "algorithm": "GOOGLE_SYMMETRIC_ENCRYPTION"
+        },
+        "rotationPeriod": "7776000s",
+        "nextRotationTime": "2024-12-31T23:59:59Z"
+      }
+    },
+    {
+      "name": "blogger-webapp-gcs-bucket",
+      "type": "storage.v1.bucket",
+      "properties": {
+        "name": "blogger-webapp-storage-${RANDOM_SUFFIX}",
+        "location": "US-CENTRAL1",
+        "storageClass": "STANDARD",
+        "uniformBucketLevelAccess": {
+          "enabled": true
+        },
+        "publicAccessPrevention": "enforced",
+        "encryption": {
+          "defaultKmsKeyName": "$(ref.blogger-webapp-kms-key.name)"
+        },
+        "lifecycle": {
+          "rule": [
+            {
+              "action": {
+                "type": "SetStorageClass",
+                "storageClass": "NEARLINE"
+              },
+              "condition": {
+                "age": 30
+              }
+            },
+            {
+              "action": {
+                "type": "SetStorageClass",
+                "storageClass": "COLDLINE"
+              },
+              "condition": {
+                "age": 90
+              }
+            },
+            {
+              "action": {
+                "type": "Delete"
+              },
+              "condition": {
+                "age": 365
+              }
+            }
+          ]
+        },
+        "versioning": {
+          "enabled": true
+        },
+        "logging": {
+          "logBucket": "blogger-webapp-access-logs-${RANDOM_SUFFIX}",
+          "logObjectPrefix": "gcs-access-logs/"
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-access-logs-bucket",
+      "type": "storage.v1.bucket",
+      "properties": {
+        "name": "blogger-webapp-access-logs-${RANDOM_SUFFIX}",
+        "location": "US-CENTRAL1",
+        "storageClass": "COLDLINE",
+        "uniformBucketLevelAccess": {
+          "enabled": true
+        },
+        "publicAccessPrevention": "enforced"
+      }
+    },
+    {
+      "name": "blogger-webapp-secret-manager",
+      "type": "secretmanager.v1.secret",
+      "properties": {
+        "secretId": "blogger-webapp-secrets",
+        "replication": {
+          "userManaged": {
+            "replicas": [
               {
-                "value": "0.0.0.0/0"
+                "location": "us-central1",
+                "customerManagedEncryption": {
+                  "kmsKeyName": "$(ref.blogger-webapp-kms-key.name)"
+                }
               }
             ]
           }
         },
-        "rootPassword": "${DB_PASSWORD}"
+        "labels": {
+          "app": "blogger-webapp",
+          "environment": "production"
+        }
       }
+    },
+    {
+      "name": "blogger-webapp-secret-version",
+      "type": "secretmanager.v1.version",
+      "properties": {
+        "parent": "$(ref.blogger-webapp-secret-manager.name)",
+        "payload": {
+          "data": "${base64encode(jsonencode({
+            \"VITE_GOOGLE_CLIENT_ID\": \"your-google-client-id\",
+            \"VITE_GEMINI_API_KEY\": \"your-gemini-api-key\",
+            \"VITE_PERPLEXITY_API_KEY\": \"your-perplexity-api-key\",
+            \"MONGODB_URI\": \"mongodb://blogger-webapp-mongodb:27017/blogger_webapp\",
+            \"JWT_SECRET\": \"$(ref.blogger-webapp-jwt-secret.data)\"
+          }))}"
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-jwt-secret",
+      "type": "secretmanager.v1.secret",
+      "properties": {
+        "secretId": "blogger-webapp-jwt-secret",
+        "replication": {
+          "automatic": {}
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-jwt-secret-version",
+      "type": "secretmanager.v1.version",
+      "properties": {
+        "parent": "$(ref.blogger-webapp-jwt-secret.name)",
+        "payload": {
+          "data": "${base64encode(random(32))}"
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-mongodb",
+      "type": "container.v1.cluster",
+      "properties": {
+        "name": "blogger-webapp-mongodb",
+        "location": "us-central1",
+        "network": "$(ref.blogger-webapp-vpc.selfLink)",
+        "subnetwork": "$(ref.blogger-webapp-subnet.selfLink)",
+        "initialNodeCount": 1,
+        "nodeConfig": {
+          "machineType": "e2-medium",
+          "diskSizeGb": 50,
+          "diskType": "pd-ssd",
+          "bootDiskKmsKey": "$(ref.blogger-webapp-kms-key.name)",
+          "oauthScopes": [
+            "https://www.googleapis.com/auth/cloud-platform"
+          ],
+          "serviceAccount": "$(ref.blogger-webapp-gke-sa.email)",
+          "metadata": {
+            "disable-legacy-endpoints": "true"
+          },
+          "shieldedInstanceConfig": {
+            "enableSecureBoot": true,
+            "enableIntegrityMonitoring": true
+          },
+          "workloadMetadataConfig": {
+            "mode": "GKE_METADATA"
+          }
+        },
+        "masterAuth": {
+          "clientCertificateConfig": {
+            "issueClientCertificate": false
+          }
+        },
+        "loggingService": "logging.googleapis.com/kubernetes",
+        "monitoringService": "monitoring.googleapis.com/kubernetes",
+        "addonsConfig": {
+          "httpLoadBalancing": {
+            "disabled": false
+          },
+          "horizontalPodAutoscaling": {
+            "disabled": false
+          },
+          "networkPolicyConfig": {
+            "disabled": false
+          }
+        },
+        "networkPolicy": {
+          "enabled": true,
+          "provider": "CALICO"
+        },
+        "ipAllocationPolicy": {
+          "useIpAliases": true,
+          "clusterSecondaryRangeName": "pods",
+          "servicesSecondaryRangeName": "services"
+        },
+        "masterAuthorizedNetworksConfig": {
+          "enabled": true,
+          "cidrBlocks": [
+            {
+              "displayName": "VPC",
+              "cidrBlock": "10.0.0.0/16"
+            }
+          ]
+        },
+        "privateClusterConfig": {
+          "enablePrivateNodes": true,
+          "enablePrivateEndpoint": false,
+          "masterIpv4CidrBlock": "172.16.0.0/28"
+        },
+        "workloadIdentityConfig": {
+          "workloadPool": "${PROJECT_ID}.svc.id.goog"
+        },
+        "databaseEncryption": {
+          "state": "ENCRYPTED",
+          "keyName": "$(ref.blogger-webapp-kms-key.name)"
+        },
+        "binaryAuthorization": {
+          "enabled": true
+        },
+        "shieldedNodes": {
+          "enabled": true
+        },
+        "releaseChannel": {
+          "channel": "STABLE"
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-gke-sa",
+      "type": "iam.v1.serviceAccount",
+      "properties": {
+        "accountId": "blogger-webapp-gke-sa",
+        "displayName": "Blogger Webapp GKE Service Account"
+      }
+    },
+    {
+      "name": "blogger-webapp-app-engine",
+      "type": "appengine.v1.application",
+      "properties": {
+        "id": "${PROJECT_ID}",
+        "locationId": "us-central"
+      }
+    },
+    {
+      "name": "blogger-webapp-app-service",
+      "type": "appengine.v1.service",
+      "properties": {
+        "parent": "apps/${PROJECT_ID}",
+        "serviceId": "blogger-webapp"
+      }
+    },
+    {
+      "name": "blogger-webapp-app-version",
+      "type": "appengine.v1.version",
+      "properties": {
+        "parent": "$(ref.blogger-webapp-app-service.name)",
+        "versionId": "v1",
+        "deployment": {
+          "container": {
+            "image": "gcr.io/${PROJECT_ID}/blogger-webapp:latest"
+          }
+        },
+        "envVariables": {
+          "NODE_ENV": "production",
+          "PORT": "8080"
+        },
+        "instanceClass": "F2",
+        "automaticScaling": {
+          "minIdleInstances": 1,
+          "maxIdleInstances": 3,
+          "minPendingLatency": "1s",
+          "maxPendingLatency": "5s"
+        },
+        "network": {
+          "name": "$(ref.blogger-webapp-vpc.selfLink)",
+          "subnetworkName": "$(ref.blogger-webapp-subnet.selfLink)",
+          "sessionAffinity": false
+        },
+        "vpcAccessConnector": {
+          "name": "$(ref.blogger-webapp-vpc-connector.name)"
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-vpc-connector",
+      "type": "vpcaccess.v1.connector",
+      "properties": {
+        "connectorId": "blogger-webapp-vpc-connector",
+        "parent": "projects/${PROJECT_ID}/locations/us-central1",
+        "ipCidrRange": "10.8.0.0/28",
+        "network": "$(ref.blogger-webapp-vpc.selfLink)",
+        "minThroughput": 200,
+        "maxThroughput": 300
+      }
+    },
+    {
+      "name": "blogger-webapp-cloud-run",
+      "type": "run.googleapis.com/Service",
+      "properties": {
+        "apiVersion": "serving.knative.dev/v1",
+        "kind": "Service",
+        "metadata": {
+          "name": "blogger-webapp",
+          "namespace": "${PROJECT_ID}",
+          "labels": {
+            "app": "blogger-webapp",
+            "environment": "production"
+          },
+          "annotations": {
+            "run.googleapis.com/ingress": "all",
+            "run.googleapis.com/vpc-access-connector": "$(ref.blogger-webapp-vpc-connector.name)",
+            "run.googleapis.com/vpc-access-egress": "private-ranges-only"
+          }
+        },
+        "spec": {
+          "template": {
+            "metadata": {
+              "annotations": {
+                "autoscaling.knative.dev/maxScale": "10",
+                "autoscaling.knative.dev/minScale": "1",
+                "run.googleapis.com/cpu-throttling": "false",
+                "run.googleapis.com/execution-environment": "gen2",
+                "run.googleapis.com/sandbox": "gvisor"
+              }
+            },
+            "spec": {
+              "containerConcurrency": 80,
+              "timeoutSeconds": 300,
+              "serviceAccountName": "$(ref.blogger-webapp-cloud-run-sa.email)",
+              "containers": [
+                {
+                  "image": "gcr.io/${PROJECT_ID}/blogger-webapp:latest",
+                  "ports": [
+                    {
+                      "name": "http1",
+                      "containerPort": 8080
+                    }
+                  ],
+                  "env": [
+                    {
+                      "name": "NODE_ENV",
+                      "value": "production"
+                    },
+                    {
+                      "name": "PORT",
+                      "value": "8080"
+                    },
+                    {
+                      "name": "SECRETS_PATH",
+                      "value": "$(ref.blogger-webapp-secret-manager.name)"
+                    }
+                  ],
+                  "resources": {
+                    "limits": {
+                      "cpu": "1000m",
+                      "memory": "2Gi"
+                    },
+                    "requests": {
+                      "cpu": "100m",
+                      "memory": "256Mi"
+                    }
+                  },
+                  "startupProbe": {
+                    "httpGet": {
+                      "path": "/health",
+                      "port": 8080
+                    },
+                    "timeoutSeconds": 1,
+                    "periodSeconds": 3,
+                    "failureThreshold": 10
+                  },
+                  "livenessProbe": {
+                    "httpGet": {
+                      "path": "/health",
+                      "port": 8080
+                    },
+                    "timeoutSeconds": 1,
+                    "periodSeconds": 10,
+                    "failureThreshold": 3
+                  }
+                }
+              ]
+            }
+          },
+          "traffic": [
+            {
+              "percent": 100,
+              "latestRevision": true
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "dependsOn": [
+          "blogger-webapp-cloud-run-sa",
+          "blogger-webapp-vpc-connector"
+        ]
+      }
+    },
+    {
+      "name": "blogger-webapp-cloud-run-sa",
+      "type": "iam.v1.serviceAccount",
+      "properties": {
+        "accountId": "blogger-webapp-cloud-run-sa",
+        "displayName": "Blogger Webapp Cloud Run Service Account"
+      }
+    },
+    {
+      "name": "blogger-webapp-monitoring-dashboard",
+      "type": "monitoring.v1.dashboard",
+      "properties": {
+        "displayName": "Blogger Webapp Dashboard",
+        "mosaicLayout": {
+          "tiles": [
+            {
+              "width": 6,
+              "height": 4,
+              "widget": {
+                "title": "Request Count",
+                "xyChart": {
+                  "dataSets": [
+                    {
+                      "timeSeriesQuery": {
+                        "timeSeriesFilter": {
+                          "filter": "resource.type=\"cloud_run_revision\"",
+                          "aggregation": {
+                            "alignmentPeriod": "60s",
+                            "perSeriesAligner": "ALIGN_RATE",
+                            "crossSeriesReducer": "REDUCE_SUM"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-backup-job",
+      "type": "cloudscheduler.v1.job",
+      "properties": {
+        "name": "projects/${PROJECT_ID}/locations/us-central1/jobs/blogger-webapp-backup",
+        "schedule": "0 2 * * *",
+        "timeZone": "UTC",
+        "httpTarget": {
+          "uri": "$(ref.blogger-webapp-cloud-run.status.url)/api/backup",
+          "httpMethod": "POST",
+          "headers": {
+            "Content-Type": "application/json"
+          },
+          "oidcToken": {
+            "serviceAccountEmail": "$(ref.blogger-webapp-cloud-run-sa.email)"
+          }
+        },
+        "retryConfig": {
+          "retryCount": 3,
+          "maxRetryDuration": "300s",
+          "minBackoffDuration": "5s",
+          "maxBackoffDuration": "60s",
+          "maxDoublings": 3
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-security-policy",
+      "type": "compute.v1.securityPolicy",
+      "properties": {
+        "name": "blogger-webapp-security-policy",
+        "description": "Security policy for Blogger Webapp",
+        "rules": [
+          {
+            "priority": 1000,
+            "match": {
+              "versionedExpr": "SRC_IPS_V1",
+              "config": {
+                "srcIpRanges": ["*"]
+              }
+            },
+            "action": "allow"
+          },
+          {
+            "priority": 2147483647,
+            "match": {
+              "versionedExpr": "SRC_IPS_V1",
+              "config": {
+                "srcIpRanges": ["*"]
+              }
+            },
+            "action": "deny(403)",
+            "description": "Default deny rule"
+          }
+        ],
+        "adaptiveProtectionConfig": {
+          "layer7DdosDefenseConfig": {
+            "enable": true
+          }
+        }
+      }
+    },
+    {
+      "name": "blogger-webapp-ssl-certificate",
+      "type": "compute.v1.sslCertificate",
+      "properties": {
+        "name": "blogger-webapp-ssl-cert",
+        "managed": {
+          "domains": ["${DOMAIN_NAME}"]
+        }
+      }
+    }
+  ],
+  "outputs": [
+    {
+      "name": "cloudRunUrl",
+      "value": "$(ref.blogger-webapp-cloud-run.status.url)"
+    },
+    {
+      "name": "bucketName",
+      "value": "$(ref.blogger-webapp-gcs-bucket.name)"
+    },
+    {
+      "name": "secretManagerName",
+      "value": "$(ref.blogger-webapp-secret-manager.name)"
+    },
+    {
+      "name": "databaseClusterName",
+      "value": "$(ref.blogger-webapp-mongodb.name)"
+    },
+    {
+      "name": "vpcNetwork",
+      "value": "$(ref.blogger-webapp-vpc.selfLink)"
+    },
+    {
+      "name": "kmsKeyName",
+      "value": "$(ref.blogger-webapp-kms-key.name)"
     }
   ]
 }

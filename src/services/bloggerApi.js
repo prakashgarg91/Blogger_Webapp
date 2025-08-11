@@ -1,8 +1,203 @@
 import axios from 'axios';
 
-const API_BASE = process.env.REACT_APP_API_BASE || 'http://localhost:3001/api';
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:5000/api';
+const BLOGGER_API_BASE = 'https://www.googleapis.com/blogger/v3';
 
-// Existing Blogger API functions...
+// Core Blogger API functions
+export const fetchBlogs = async (accessToken) => {
+  try {
+    const response = await fetch(`${BLOGGER_API_BASE}/users/self/blogs`, {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data.items || [];
+  } catch (error) {
+    console.error('Error fetching blogs:', error);
+    throw error;
+  }
+};
+
+export const fetchPosts = async (blogId, accessToken) => {
+  try {
+    const response = await fetch(`${BLOGGER_API_BASE}/blogs/${blogId}/posts`, {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data.items || [];
+  } catch (error) {
+    console.error('Error fetching posts:', error);
+    throw error;
+  }
+};
+
+export const createPost = async (blogId, post, accessToken) => {
+  try {
+    const response = await fetch(`${BLOGGER_API_BASE}/blogs/${blogId}/posts`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(post)
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Error creating post:', error);
+    throw error;
+  }
+};
+
+export const updatePost = async (blogId, postId, post, accessToken) => {
+  try {
+    const response = await fetch(`${BLOGGER_API_BASE}/blogs/${blogId}/posts/${postId}`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(post)
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Error updating post:', error);
+    throw error;
+  }
+};
+
+export const deletePost = async (blogId, postId, accessToken) => {
+  try {
+    const response = await fetch(`${BLOGGER_API_BASE}/blogs/${blogId}/posts/${postId}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (!response.ok && response.status !== 204) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    return { success: true };
+  } catch (error) {
+    console.error('Error deleting post:', error);
+    throw error;
+  }
+};
+
+export const fetchPages = async (blogId, accessToken) => {
+  try {
+    const response = await fetch(`${BLOGGER_API_BASE}/blogs/${blogId}/pages`, {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data.items || [];
+  } catch (error) {
+    console.error('Error fetching pages:', error);
+    throw error;
+  }
+};
+
+export const createPage = async (blogId, page, accessToken) => {
+  try {
+    const response = await fetch(`${BLOGGER_API_BASE}/blogs/${blogId}/pages`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(page)
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Error creating page:', error);
+    throw error;
+  }
+};
+
+export const updatePage = async (blogId, pageId, page, accessToken) => {
+  try {
+    const response = await fetch(`${BLOGGER_API_BASE}/blogs/${blogId}/pages/${pageId}`, {
+      method: 'PUT',
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(page)
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Error updating page:', error);
+    throw error;
+  }
+};
+
+export const getComments = async (blogId, postId, accessToken) => {
+  try {
+    const response = await fetch(`${BLOGGER_API_BASE}/blogs/${blogId}/posts/${postId}/comments`, {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    
+    const data = await response.json();
+    return data.items || [];
+  } catch (error) {
+    console.error('Error fetching comments:', error);
+    throw error;
+  }
+};
+
+// Backend API Integration Functions
 
 // Auto Blog Configuration API
 export const saveAutoBlogConfig = async (config) => {
@@ -89,3 +284,24 @@ export const runAutoBlogNow = async () => {
     throw error;
   }
 };
+
+// Create bloggerApi object with all functions for default export compatibility
+const bloggerApi = {
+  fetchBlogs,
+  fetchPosts,
+  createPost,
+  updatePost,
+  deletePost,
+  fetchPages,
+  createPage,
+  updatePage,
+  getComments,
+  saveAutoBlogConfig,
+  getAutoBlogConfig,
+  startAutoBlogService,
+  stopAutoBlogService,
+  getAutoBlogStatus,
+  runAutoBlogNow
+};
+
+export default bloggerApi;

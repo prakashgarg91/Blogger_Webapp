@@ -1,4 +1,4 @@
-import db from '../models/db.js'; // Database connection
+const db = require('../models/db'); // Database connection
 
 class AnalyticsService {
   /**
@@ -49,4 +49,4 @@ class AnalyticsService {
   }
 }
 
-export default new AnalyticsService();
+module.exports = new AnalyticsService();

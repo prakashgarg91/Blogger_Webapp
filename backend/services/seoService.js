@@ -1,4 +1,4 @@
-import { get } from 'seo-api-client'; // Hypothetical SEO API client
+const axios = require('axios');
 
 class SeoService {
   /**
@@ -8,14 +8,15 @@ class SeoService {
    */
   async findTrendingKeywords(topic) {
     try {
-      const response = await get('/keywords/trending', {
-        params: {
-          topic,
-          limit: 10,
-          sort: 'volume_desc',
-        },
-      });
-      return response.data.keywords;
+      // Mock implementation for now - replace with real API when available
+      const mockKeywords = [
+        { text: `${topic} trends`, volume: 5000, difficulty: 30 },
+        { text: `${topic} guide`, volume: 3000, difficulty: 25 },
+        { text: `${topic} tips`, volume: 2500, difficulty: 20 },
+        { text: `${topic} best practices`, volume: 2000, difficulty: 35 },
+        { text: `${topic} tutorial`, volume: 1800, difficulty: 28 }
+      ];
+      return mockKeywords;
     } catch (error) {
       console.error('Error finding trending keywords:', error);
       throw new Error('Failed to fetch trending keywords.');
@@ -29,10 +30,15 @@ class SeoService {
    */
   async analyzeKeywordCompetition(keyword) {
     try {
-      const response = await get(`/keywords/competition`, {
-        params: { keyword },
-      });
-      return response.data;
+      // Mock implementation for now - replace with real API when available
+      const mockAnalysis = {
+        keyword,
+        difficulty: Math.floor(Math.random() * 100),
+        competition: Math.random() > 0.5 ? 'medium' : 'low',
+        volume: Math.floor(Math.random() * 10000) + 1000,
+        cpc: (Math.random() * 5).toFixed(2)
+      };
+      return mockAnalysis;
     } catch (error) {
       console.error(`Error analyzing competition for keyword "${keyword}":`, error);
       throw new Error('Failed to analyze keyword competition.');
@@ -65,10 +71,9 @@ class SeoService {
    */
   async analyzeSeo(url) {
     try {
-      const response = await get('/seo/analyze', {
-        params: { url }
-      });
-      return response.data.score;
+      // Mock implementation for now - replace with real API when available
+      const score = Math.floor(Math.random() * 40) + 60; // Random score between 60-100
+      return score;
     } catch (error) {
       console.error(`Error analyzing SEO for ${url}:`, error);
       return 50; // Default score on error
@@ -76,4 +81,4 @@ class SeoService {
   }
 }
 
-export default new SeoService();
+module.exports = new SeoService();

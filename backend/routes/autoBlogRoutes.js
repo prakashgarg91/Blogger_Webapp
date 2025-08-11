@@ -1,6 +1,6 @@
-import express from 'express';
-import autoBlogService from '../services/autoBlogService.js';
-import { authenticate } from '../middleware/authMiddleware.js';
+const express = require('express');
+const autoBlogService = require('../services/autoBlogService');
+const { authenticate } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
@@ -74,4 +74,4 @@ router.get('/logs', authenticate, async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;

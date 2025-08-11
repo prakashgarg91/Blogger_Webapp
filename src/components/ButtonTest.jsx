@@ -3,7 +3,7 @@ import { Button, IconButton, ButtonGroup } from './ui';
 import { 
   Play, 
   Pause, 
-  Stop, 
+  Square, 
   Save, 
   Download, 
   Upload, 
@@ -117,7 +117,7 @@ const ButtonTest = () => {
             {[
               { icon: <Play />, variant: 'primary', tooltip: 'Play' },
               { icon: <Pause />, variant: 'secondary', tooltip: 'Pause' },
-              { icon: <Stop />, variant: 'danger', tooltip: 'Stop' },
+              { icon: <Square />, variant: 'danger', tooltip: 'Stop' },
               { icon: <Save />, variant: 'success', tooltip: 'Save' },
               { icon: <Download />, variant: 'info', tooltip: 'Download' },
               { icon: <Upload />, variant: 'warning', tooltip: 'Upload' },

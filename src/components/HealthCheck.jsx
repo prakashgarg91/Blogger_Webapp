@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { bloggerApi } from '../services/bloggerApi'
+import bloggerApi from '../services/bloggerApi'
 import aiService from '../services/aiService'
 
 export default function HealthCheck() {

@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
 const cron = require('node-cron');
@@ -6,6 +7,9 @@ const cors = require('cors');
 const ScheduledPost = require('./models/ScheduledPost');
 const configRoutes = require('./routes/configRoutes'); // Added config routes
 const autoBlogRoutes = require('./routes/autoBlogRoutes'); // Auto blog routes
+const db = require('./models/db'); // Database connection helper
+const analyticsService = require('./services/analyticsService');
+const seoService = require('./services/seoService');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -24,17 +28,72 @@ app.use((req, res, next) => {
   next();
 });
 
-// MongoDB connection
-mongoose.connect('mongodb://localhost:27017/blogger_webapp', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-})
-.then(() => console.log('MongoDB connected'))
-.catch(err => console.error('MongoDB connection error:', err));
+// MongoDB connection using db helper
+db.connect().catch(err => {
+  console.error('Failed to connect to database:', err.message);
+  console.log('Server will continue running without database connection for development purposes');
+  console.log('Note: Database-dependent features will not work properly');
+});
 
 // Routes
 app.use('/api/config', configRoutes); // Added config routes
 app.use('/api/auto-blog', autoBlogRoutes); // Auto blog routes
+
+// Health check endpoint
+app.get('/api/health', async (req, res) => {
+  try {
+    const dbHealth = await db.healthCheck();
+    const serverHealth = {
+      status: 'healthy',
+      timestamp: new Date().toISOString(),
+      uptime: process.uptime(),
+      memory: process.memoryUsage(),
+      version: process.version
+    };
+    
+    res.json({
+      server: serverHealth,
+      database: dbHealth,
+      overall: dbHealth.status === 'healthy' ? 'healthy' : 'degraded'
+    });
+  } catch (error) {
+    res.status(500).json({
+      server: { status: 'error', error: error.message },
+      database: { status: 'error', error: 'Health check failed' },
+      overall: 'unhealthy'
+    });
+  }
+});
+
+// Analytics endpoints
+app.get('/api/analytics/engagement', async (req, res) => {
+  try {
+    const data = await analyticsService.getEngagementByHour();
+    res.json({ success: true, data });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/analytics/seo/:url', async (req, res) => {
+  try {
+    const { url } = req.params;
+    const score = await seoService.analyzeSeo(decodeURIComponent(url));
+    res.json({ success: true, score });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/seo/keywords/:topic', async (req, res) => {
+  try {
+    const { topic } = req.params;
+    const keywords = await seoService.findTrendingKeywords(topic);
+    res.json({ success: true, keywords });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
 
 app.post('/api/schedule', async (req, res) => {
   try {

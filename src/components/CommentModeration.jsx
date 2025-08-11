@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { bloggerApi } from '../services/bloggerApi'
+import bloggerApi from '../services/bloggerApi'
 
 export default function CommentModeration() {
   const { blogId, postId } = useParams()

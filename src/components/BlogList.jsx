@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
-import { bloggerApi } from '../services/bloggerApi'
+import bloggerApi from '../services/bloggerApi'
 import { Link } from 'react-router-dom'
 import {
   Globe,

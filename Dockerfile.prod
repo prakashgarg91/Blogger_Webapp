@@ -1,0 +1,52 @@
+# Production Dockerfile with maximum security and optimization
+FROM node:20-alpine AS builder
+
+# Install build dependencies
+RUN apk add --no-cache \
+    python3 \
+    make \
+    g++ \
+    git
+
+WORKDIR /app
+
+# Copy and install dependencies
+COPY package*.json ./
+COPY backend/package*.json ./backend/
+
+# Install frontend dependencies
+RUN npm ci --only=production --ignore-scripts
+
+# Install backend dependencies
+WORKDIR /app/backend
+RUN npm ci --only=production --ignore-scripts
+
+WORKDIR /app
+
+# Copy source and build
+COPY . .
+RUN npm run build:prod
+
+# Production stage - minimal base image
+FROM gcr.io/distroless/nodejs20-debian12 AS production
+
+# Copy built application
+COPY --from=builder /app/dist /app/dist
+COPY --from=builder /app/backend /app/backend
+COPY --from=builder /app/node_modules /app/node_modules
+COPY --from=builder /app/package.json /app/package.json
+
+WORKDIR /app
+
+# Set production environment
+ENV NODE_ENV=production \
+    PORT=3000 \
+    LOG_LEVEL=warn
+
+EXPOSE 3000
+
+# Use distroless image's default user (nonroot)
+USER nonroot
+
+# Start application
+CMD ["backend/index.js"]

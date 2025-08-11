@@ -3,7 +3,7 @@ import ReactQuill from 'react-quill'
 import 'react-quill/dist/quill.snow.css'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { bloggerApi } from '../services/bloggerApi'
+import bloggerApi from '../services/bloggerApi'
 
 export default function PageEditor() {
   const { blogId, pageId } = useParams()

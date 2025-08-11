@@ -1,4 +1,4 @@
-import cheerio from 'cheerio';
+const cheerio = require('cheerio');
 
 class OnPageSeoService {
   /**
@@ -90,4 +90,4 @@ class OnPageSeoService {
   }
 }
 
-export default new OnPageSeoService();
+module.exports = new OnPageSeoService();

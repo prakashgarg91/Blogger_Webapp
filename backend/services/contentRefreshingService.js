@@ -1,6 +1,6 @@
-import AnalyticsService from './analyticsService.js';
-import SeoService from './seoService.js';
-import { google } from 'googleapis';
+const AnalyticsService = require('./analyticsService');
+const SeoService = require('./seoService');
+const { google } = require('googleapis');
 
 const blogger = google.blogger({
   version: 'v3',
@@ -9,8 +9,8 @@ const blogger = google.blogger({
 
 class ContentRefreshingService {
   constructor() {
-    this.analytics = new AnalyticsService();
-    this.seoService = new SeoService();
+    this.analytics = AnalyticsService; // Use the service instance directly
+    this.seoService = SeoService; // Use the service instance directly
   }
 
   /**
@@ -124,4 +124,4 @@ class ContentRefreshingService {
   }
 }
 
-export default new ContentRefreshingService();
+module.exports = new ContentRefreshingService();

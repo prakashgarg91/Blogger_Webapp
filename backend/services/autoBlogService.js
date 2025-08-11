@@ -1,12 +1,8 @@
-import cron from 'node-cron';
-import axios from 'axios';
-import { google } from 'googleapis';
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const cron = require('node-cron');
+const axios = require('axios');
+const { google } = require('googleapis');
+const fs = require('fs');
+const path = require('path');
 
 // Initialize Blogger API
 const blogger = google.blogger({
@@ -14,8 +10,8 @@ const blogger = google.blogger({
   auth: process.env.BLOGGER_API_KEY
 });
 
-import SchedulingService from './schedulingService.js';
-import OnPageSeoService from './onPageSeoService.js';
+const SchedulingService = require('./schedulingService');
+const OnPageSeoService = require('./onPageSeoService');
 
 class AutoBlogService {
   constructor() {
@@ -432,4 +428,4 @@ Return JSON format:
   }
 }
 
-export default new AutoBlogService();
+module.exports = new AutoBlogService();

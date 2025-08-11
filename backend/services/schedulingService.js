@@ -1,10 +1,9 @@
-import cronParser from 'cron-parser';
-import AnalyticsService from './analyticsService.js'; // Will implement later
-import { get } from 'seo-api-client'; // Hypothetical API client
+const cronParser = require('cron-parser');
+const AnalyticsService = require('./analyticsService'); // Will implement later
 
 class SchedulingService {
   constructor() {
-    this.analytics = new AnalyticsService();
+    this.analytics = AnalyticsService; // Use the service instance directly
     this.baseSchedule = '0 9 * * *'; // Default 9 AM
   }
 
@@ -51,10 +50,9 @@ class SchedulingService {
    */
   async isTrendingTopic(topic) {
     try {
-      const response = await get('/trends/check', {
-        params: { topic }
-      });
-      return response.data.isTrending;
+      // For now, return false until we implement a real trending API
+      // TODO: Implement actual trending topic check
+      return false;
     } catch (error) {
       console.error('Error checking topic trend:', error);
       return false;
@@ -72,4 +70,4 @@ class SchedulingService {
   }
 }
 
-export default new SchedulingService();
+module.exports = new SchedulingService();

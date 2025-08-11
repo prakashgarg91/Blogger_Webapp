@@ -163,36 +163,110 @@ export const setSelectedModel = (modelId) => {
 const providerApis = {
   [AI_PROVIDERS.GEMINI]: {
     generateContent: async (prompt, modelId) => {
-      const apiKey = API_KEYS[AI_PROVIDERS.GEMINI];
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${apiKey}`;
-      
-      const response = await axios.post(url, {
-        contents: [{ parts: [{ text: prompt }] }],
-      });
-      
-      return response.data.candidates[0].content.parts[0].text;
+      try {
+        const apiKey = API_KEYS[AI_PROVIDERS.GEMINI];
+        if (!apiKey || apiKey === 'YOUR_GEMINI_API_KEY') {
+          throw new Error('Gemini API key not configured');
+        }
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${apiKey}`;
+        
+        const response = await axios.post(url, {
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 4000,
+            topP: 0.8,
+            topK: 40
+          }
+        }, {
+          timeout: 30000,
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        
+        if (!response.data?.candidates?.[0]?.content?.parts?.[0]?.text) {
+          throw new Error('Invalid response format from Gemini API');
+        }
+        
+        return response.data.candidates[0].content.parts[0].text;
+      } catch (error) {
+        if (error.response) {
+          const status = error.response.status;
+          const message = error.response.data?.error?.message || error.message;
+          
+          if (status === 400) {
+            throw new Error(`Gemini API error: Invalid request - ${message}`);
+          } else if (status === 403) {
+            throw new Error(`Gemini API error: API key invalid or quota exceeded - ${message}`);
+          } else if (status === 429) {
+            throw new Error(`Gemini API error: Rate limit exceeded - ${message}`);
+          } else {
+            throw new Error(`Gemini API error (${status}): ${message}`);
+          }
+        } else if (error.code === 'ECONNABORTED') {
+          throw new Error('Gemini API timeout - request took too long');
+        } else {
+          throw new Error(`Gemini API network error: ${error.message}`);
+        }
+      }
     }
   },
   
   [AI_PROVIDERS.PERPLEXITY]: {
     generateContent: async (prompt, modelId) => {
-      const apiKey = API_KEYS[AI_PROVIDERS.PERPLEXITY];
-      const url = 'https://api.perplexity.ai/chat/completions';
-      
-      const response = await axios.post(url, {
-        model: modelId,
-        messages: [
-          { role: 'system', content: 'You are a helpful AI assistant for content creation and optimization.' },
-          { role: 'user', content: prompt },
-        ],
-      }, {
-        headers: {
-          'Authorization': `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      return response.data.choices[0].message.content;
+      try {
+        const apiKey = API_KEYS[AI_PROVIDERS.PERPLEXITY];
+        if (!apiKey || apiKey === 'YOUR_PERPLEXITY_API_KEY') {
+          throw new Error('Perplexity API key not configured');
+        }
+
+        const url = 'https://api.perplexity.ai/chat/completions';
+        
+        const response = await axios.post(url, {
+          model: modelId,
+          messages: [
+            { role: 'system', content: 'You are a helpful AI assistant for content creation and optimization.' },
+            { role: 'user', content: prompt },
+          ],
+          max_tokens: 4000,
+          temperature: 0.7,
+        }, {
+          timeout: 30000,
+          headers: {
+            'Authorization': `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+        });
+        
+        if (!response.data?.choices?.[0]?.message?.content) {
+          throw new Error('Invalid response format from Perplexity API');
+        }
+        
+        return response.data.choices[0].message.content;
+      } catch (error) {
+        if (error.response) {
+          const status = error.response.status;
+          const message = error.response.data?.error?.message || error.message;
+          
+          if (status === 400) {
+            throw new Error(`Perplexity API error: Invalid request - ${message}`);
+          } else if (status === 401) {
+            throw new Error(`Perplexity API error: Invalid API key - ${message}`);
+          } else if (status === 429) {
+            throw new Error(`Perplexity API error: Rate limit exceeded - ${message}`);
+          } else if (status === 500) {
+            throw new Error(`Perplexity API error: Server error - ${message}`);
+          } else {
+            throw new Error(`Perplexity API error (${status}): ${message}`);
+          }
+        } else if (error.code === 'ECONNABORTED') {
+          throw new Error('Perplexity API timeout - request took too long');
+        } else {
+          throw new Error(`Perplexity API network error: ${error.message}`);
+        }
+      }
     }
   },
   
@@ -265,15 +339,40 @@ export const aiService = {
         throw new Error(`Provider ${model.provider} not implemented`);
       }
       
-      return await provider.generateContent(prompt, selectedModel);
-    } catch (error) {
-      console.error('Error generating content:', error);
+      // Add retry logic with exponential backoff
+      let lastError;
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          return await provider.generateContent(prompt, selectedModel);
+        } catch (error) {
+          lastError = error;
+          console.warn(`AI generation attempt ${attempt} failed:`, error.message);
+          
+          // Don't retry on auth errors or quota exceeded
+          if (error.response?.status === 401 || error.response?.status === 403 || 
+              error.response?.status === 429) {
+            break;
+          }
+          
+          // Wait before retry with exponential backoff
+          if (attempt < 3) {
+            await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
+          }
+        }
+      }
+      
+      console.error('All AI generation attempts failed:', lastError);
       
       // Fallback to demo content if API fails
-      if (import.meta.env.VITE_USE_MOCK_API === 'true') {
+      if (import.meta.env.VITE_USE_MOCK_API === 'true' || import.meta.env.NODE_ENV === 'development') {
+        console.log('Falling back to demo content due to AI API failure');
         return getDemoContent(prompt);
       }
       
+      // Re-throw the error with more context
+      throw new Error(`AI content generation failed: ${lastError?.message || 'Unknown error'}`);
+    } catch (error) {
+      console.error('Error in generateContent:', error);
       throw error;
     }
   },
