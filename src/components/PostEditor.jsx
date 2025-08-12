@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth'
 import bloggerApi from '../services/bloggerApi'
 import aiService from '../services/aiService'
 import AIModelSelector from './AIModelSelector'
+import SmartLabeling from './SmartLabeling'
 import { Button } from './ui'
 
 export default function PostEditor() {
@@ -522,55 +523,22 @@ Make sure the content is:
         </Button>
       </div>
 
-      {/* Labels Management */}
-      <div className="mb-4">
-        <label htmlFor="labels" className="block text-gray-700 text-sm font-bold mb-2">Labels/Tags</label>
-        <div className="flex flex-wrap gap-2 mb-2">
-          {labels.map((label, index) => (
-            <span
-              key={index}
-              className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-100 text-blue-800"
-            >
-              {label}
-              <Button
-                type="button"
-                onClick={() => setLabels(labels.filter((_, i) => i !== index))}
-                variant="ghost"
-                size="small"
-                className="ml-2 text-blue-600 hover:text-blue-800 p-1 min-h-auto"
-              >
-                ×
-              </Button>
-            </span>
-          ))}
-        </div>
-        <input
-          id="labels"
-          className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-          placeholder="Add a label and press Enter"
-          onKeyPress={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault()
-              const newLabel = e.target.value.trim()
-              if (newLabel && !labels.includes(newLabel)) {
-                setLabels([...labels, newLabel])
-                e.target.value = ''
-              }
-            }
+      {/* Smart Labels Management */}
+      <div className="mb-6">
+        <label className="block text-gray-700 text-sm font-bold mb-4">Smart Labels & Tags</label>
+        <SmartLabeling
+          content={{ title, body: content, summary }}
+          currentLabels={labels}
+          onLabelsChange={setLabels}
+          blogId={blogId}
+          postId={postId}
+          options={{
+            targetAudience: 'general',
+            blogNiche: 'general', // You could make this configurable
+            seoFocus: true,
+            autoApply: false
           }}
         />
-        <Button
-          type="button"
-          onClick={handleGenerateLabels}
-          variant="success"
-          size="medium"
-          loading={generatingLabels}
-          disabled={generatingLabels}
-          className="mt-2 mr-2"
-        >
-          {generatingLabels ? 'Generating...' : 'Generate Labels (AI)'}
-        </Button>
-        <span className="text-xs text-gray-600">Press Enter to add manual labels, or use AI to generate relevant tags</span>
       </div>
 
       {/* Location Management */}

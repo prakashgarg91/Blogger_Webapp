@@ -7,6 +7,8 @@ const cors = require('cors');
 const ScheduledPost = require('./models/ScheduledPost');
 const configRoutes = require('./routes/configRoutes'); // Added config routes
 const autoBlogRoutes = require('./routes/autoBlogRoutes'); // Auto blog routes
+const smartLabelingRoutes = require('./routes/smartLabelingRoutes'); // Smart labeling routes
+const imageRoutes = require('./routes/imageRoutes'); // Image automation routes
 const db = require('./models/db'); // Database connection helper
 const analyticsService = require('./services/analyticsService');
 const seoService = require('./services/seoService');
@@ -38,6 +40,12 @@ db.connect().catch(err => {
 // Routes
 app.use('/api/config', configRoutes); // Added config routes
 app.use('/api/auto-blog', autoBlogRoutes); // Auto blog routes
+console.log('Registering smart labeling routes...'); // Debug log
+app.use('/api/labels', smartLabelingRoutes); // Smart labeling routes
+console.log('Smart labeling routes registered successfully'); // Debug log
+console.log('Registering image automation routes...'); // Debug log
+app.use('/api/images', imageRoutes); // Image automation routes
+console.log('Image automation routes registered successfully'); // Debug log
 
 // Health check endpoint
 app.get('/api/health', async (req, res) => {
