@@ -14,6 +14,8 @@ import HealthCheck from './components/HealthCheck'
 import Login from './components/Login'
 import AutoBlogDashboard from './components/AutoBlogDashboard'
 import AutoBlogConfig from './components/AutoBlogConfig'
+import AutomationDashboard from './components/AutomationDashboard'
+import AutomationConfigManager from './components/AutomationConfigManager'
 import ButtonTest from './components/ButtonTest'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './hooks/useAuth'
@@ -48,6 +50,8 @@ function AppContent() {
             <Route path="/health-check" element={<HealthCheck />} />
             <Route path="/auto-blog" element={<AutoBlogDashboard />} />
             <Route path="/auto-blog/config" element={<AutoBlogConfig />} />
+            <Route path="/automation" element={<AutomationDashboard />} />
+            <Route path="/automation-config" element={<AutomationConfigManager />} />
             <Route path="/button-test" element={<ButtonTest />} />
           </Routes>
         </div>

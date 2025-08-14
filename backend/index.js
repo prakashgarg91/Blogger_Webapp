@@ -9,11 +9,25 @@ const configRoutes = require('./routes/configRoutes'); // Added config routes
 const autoBlogRoutes = require('./routes/autoBlogRoutes'); // Auto blog routes
 const smartLabelingRoutes = require('./routes/smartLabelingRoutes'); // Smart labeling routes
 const imageRoutes = require('./routes/imageRoutes'); // Image automation routes
+const intelligentSchedulingRoutes = require('./routes/intelligentSchedulingRoutes'); // Intelligent scheduling routes
+const automationConfigRoutes = require('./routes/automationConfigRoutes'); // Automation config management routes
 const db = require('./models/db'); // Database connection helper
 const analyticsService = require('./services/analyticsService');
 const seoService = require('./services/seoService');
+const automationOrchestrator = require('./services/automationOrchestrator');
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Check if running as standalone executable
+const isStandalone = process.pkg || process.env.STANDALONE_MODE;
+
+if (isStandalone) {
+  // Use standalone server that serves both API and frontend
+  const StandaloneServer = require('./standalone-server');
+  const standaloneServer = new StandaloneServer();
+  standaloneServer.start();
+  return; // Exit early for standalone mode
+}
 
 // Middleware
 app.use(cors());
@@ -46,6 +60,50 @@ console.log('Smart labeling routes registered successfully'); // Debug log
 console.log('Registering image automation routes...'); // Debug log
 app.use('/api/images', imageRoutes); // Image automation routes
 console.log('Image automation routes registered successfully'); // Debug log
+console.log('Registering intelligent scheduling routes...'); // Debug log
+app.use('/api/intelligent-scheduling', intelligentSchedulingRoutes); // Intelligent scheduling routes
+console.log('Intelligent scheduling routes registered successfully'); // Debug log
+console.log('Registering automation config routes...'); // Debug log
+app.use('/api/automation-config', automationConfigRoutes); // Automation config routes
+console.log('Automation config routes registered successfully'); // Debug log
+
+// Full Automation Orchestrator endpoints
+app.post('/api/automation/start', async (req, res) => {
+  try {
+    const result = await automationOrchestrator.start();
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/automation/stop', async (req, res) => {
+  try {
+    const result = await automationOrchestrator.stop();
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.get('/api/automation/status', async (req, res) => {
+  try {
+    const status = await automationOrchestrator.getSystemOverview();
+    res.json(status);
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+app.post('/api/automation/generate-content', async (req, res) => {
+  try {
+    const { topic, options } = req.body;
+    const content = await automationOrchestrator.runManualContentGeneration(topic, options);
+    res.json({ success: true, content });
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
 
 // Health check endpoint
 app.get('/api/health', async (req, res) => {

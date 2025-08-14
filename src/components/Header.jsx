@@ -171,10 +171,19 @@ export default function Header() {
                   </Button>
                   <Button
                     as={Link}
+                    to="/automation"
+                    variant={location.pathname.includes('/automation') ? 'primary' : 'outline'}
+                    size="small"
+                    className="transition-all duration-200 ml-2 bg-gradient-to-r from-blue-500 to-purple-600 text-white hover:from-blue-600 hover:to-purple-700"
+                  >
+                    🤖 Full Automation
+                  </Button>
+                  <Button
+                    as={Link}
                     to="/button-test"
                     variant="outline"
                     size="small"
-                    className="transition-all duration-200 ml-2 border-dashed"
+                    className="transition-all duration-200 ml-1 border-dashed"
                   >
                     UI Test
                   </Button>

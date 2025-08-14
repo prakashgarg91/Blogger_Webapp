@@ -16,6 +16,7 @@
     "start": "node backend/index.js",
     "install:all": "npm install && cd backend && npm install",
     "build:prod": "NODE_ENV=production npm run build",
+    "build:exe": "node build-exe.js",
     "deploy:local": "deploy.bat local",
     "deploy:aws": "deploy.bat aws",
     "deploy:azure": "deploy.bat azure",

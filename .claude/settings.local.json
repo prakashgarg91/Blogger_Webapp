@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npx:*)"
+      "Bash(npx:*)",
+      "mcp__code-search__qdrant-store",
+      "Bash(docker:*)"
     ],
     "deny": []
   },

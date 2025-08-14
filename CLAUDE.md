@@ -4,17 +4,20 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Architecture
 
-This is a full-stack Blogger management webapp with:
-- **Frontend**: React (Vite) with TailwindCSS for UI
-- **Backend**: Node.js/Express with MongoDB for scheduled publishing and configuration management
-- **APIs**: Google Blogger API, Gemini AI, Perplexity for content generation
-- **Authentication**: Google OAuth2 for Blogger access
+This is a full-stack Blogger management webapp with advanced AI integration and automation features:
+- **Frontend**: React 18 (Vite) with TailwindCSS and comprehensive UI component system
+- **Backend**: Node.js/Express with MongoDB for scheduling, configuration management, and analytics
+- **APIs**: Google Blogger API, Gemini AI, Perplexity for content generation, Google Trends
+- **Authentication**: Google OAuth2 for Blogger access with demo mode support
+- **Database**: MongoDB with Mongoose ODM for data modeling
+- **Scheduling**: Node-cron for automated publishing and content management
 
 ### Key Components
-- Frontend handles all Blogger API interactions directly (client-side)
-- Backend manages scheduled posts, auto-blogging features, and configuration versioning
-- MongoDB stores scheduled posts, configuration versions, and audit logs
-- AI integration for content generation and SEO optimization
+- Frontend handles Blogger API interactions with centralized service layer
+- Backend provides RESTful APIs for scheduling, analytics, and AI-powered features
+- MongoDB stores scheduled posts, configuration versions, audit logs, and analytics data
+- Comprehensive AI integration for content generation, SEO optimization, and smart labeling
+- Advanced UI component library with consistent design patterns
 
 ## Development Commands
 
@@ -78,16 +81,24 @@ npm run lint               # Run ESLint
 - **aiService.js**: Unified AI service abstraction
 
 ### Backend Services (Node.js)
-- **autoBlogService**: Autonomous blog post generation and publishing
-- **schedulingService**: Cron-based scheduled publishing
-- **seoService**: SEO optimization and analysis
-- **configurationService**: Configuration management with versioning
-- **analyticsService**: Blog analytics and performance tracking
+- **autoBlogService**: Autonomous blog post generation and publishing with AI integration
+- **schedulingService**: Cron-based scheduled publishing with failure handling
+- **seoService**: SEO optimization, keyword research, and content analysis
+- **configurationService**: Configuration management with versioning and RBAC
+- **analyticsService**: Blog analytics, performance tracking, and engagement metrics
+- **smartLabelingService**: AI-powered content categorization and tagging
+- **imageAutomationService**: Automated image processing and optimization
+- **contentRefreshingService**: Automated content updates and maintenance
+- **googleTrendsService**: Trending topics analysis for content strategy
 
 ### Database Models
-- **ScheduledPost**: Posts scheduled for future publishing
-- **ConfigVersion**: Configuration versioning and rollback
-- **AuditLog**: System activity logging
+- **ScheduledPost**: Posts scheduled for future publishing with status tracking
+- **ConfigVersion**: Configuration versioning with rollback capabilities
+- **AuditLog**: Comprehensive system activity logging with user tracking
+- **ImageMetadata**: Image processing and optimization tracking
+- **ImageAnalytics**: Image performance and engagement metrics
+- **LabelAnalytics**: Content categorization and tagging analytics
+- **TrendingTopics**: Google Trends data for content planning
 
 ## Key Features
 
@@ -145,40 +156,84 @@ VITE_PERPLEXITY_API_KEY=your-perplexity-api-key
 ```
 MONGODB_URI=mongodb://localhost:27017/blogger_webapp
 PORT=5000
+NODE_ENV=development
 ```
+
+### Required Setup
+- **MongoDB**: Must be running locally or provide cloud connection URI
+- **Google OAuth**: Requires Google Cloud Console setup for OAuth2 credentials
+- **AI API Keys**: Gemini and Perplexity API keys for content generation features
+- **Demo Mode**: Available for development without real OAuth setup
 
 ## Testing Strategy
 
-- **Jest**: Unit and integration testing
+- **Jest**: Unit and integration testing with jsdom environment
 - **React Testing Library**: Component testing with user interaction focus
-- **E2E Tests**: Full application flow testing
-- **Health Checks**: API availability monitoring
-- **Test Coverage**: Aim for high coverage with meaningful tests
+- **Babel**: ES6/JSX transformation for tests with babel-jest
+- **E2E Tests**: Full application flow testing with custom test runner
+- **Health Checks**: API availability monitoring with service status endpoints
+- **Test Coverage**: Coverage reports with detailed metrics
+- **Mocking**: Comprehensive mocking for AI services and external APIs
+- **Test Configuration**: Custom Jest setup with @testing-library/jest-dom
 
 ## Development Guidelines
 
 ### Component Development
-- Use functional components with hooks
-- Follow the existing UI component patterns in `src/components/ui/`
-- Implement responsive design with TailwindCSS
-- Add proper error boundaries and loading states
+- Use functional components with hooks exclusively
+- Follow the comprehensive UI component system in `src/components/ui/`
+- All components exported through centralized index.js for consistency
+- Implement responsive design with TailwindCSS utility classes
+- Use proper error boundaries, loading states, and skeleton screens
+- Follow established patterns for Button, Modal, Toast, and form components
 
 ### API Integration
-- Follow the pattern in `src/services/` for new API integrations
-- Handle errors gracefully with user-friendly messages
-- Use proper authentication headers for Blogger API calls
-- Implement retry logic for transient failures
+- Centralize all API calls in `src/services/` directory
+- Use Axios for HTTP requests with consistent error handling
+- Implement proper authentication headers for Blogger API calls
+- Add retry logic and fallback mechanisms for AI services
+- Mock all external services for testing purposes
+- Handle rate limiting and quota management for AI APIs
 
 ### Backend Development
-- Follow the service-oriented architecture pattern
-- Use MongoDB for persistent storage
-- Implement proper error logging and monitoring
-- Follow RBAC patterns for access control
+- Follow service-oriented architecture with Express.js
+- Use Mongoose ODM for MongoDB interactions with proper schema validation
+- Implement comprehensive error logging and monitoring
+- Follow RBAC patterns with middleware-based authentication
+- Use node-cron for scheduled tasks with proper error handling
+- Implement health check endpoints for service monitoring
 
 ## Special Notes
 
-- The app supports both real Google OAuth and demo mode for development
-- Backend runs on port 5000, frontend on port 5173
-- MongoDB connection required for scheduling and configuration features
-- Auto-blogging features require AI API keys for content generation
-- Deployment scripts support multiple cloud platforms (AWS, Azure, GCP)
+- **Development Mode**: Supports both real Google OAuth and demo mode for local development
+- **Port Configuration**: Backend runs on port 5000, frontend on port 5173 (configurable)
+- **Database Dependency**: MongoDB connection required for scheduling, analytics, and configuration features
+- **AI Integration**: Requires valid API keys for Gemini and Perplexity for full functionality
+- **Multi-Cloud Support**: Deployment scripts support AWS, Azure, and GCP platforms
+- **Windows Compatibility**: Includes .bat files for Windows development environment
+- **Docker Support**: Full containerization with development and production configurations
+- **Monitoring**: Comprehensive health checks and service monitoring capabilities
+
+## Advanced Features
+
+### Smart Labeling System
+- AI-powered automatic content categorization
+- Custom label suggestion based on content analysis
+- Bulk labeling operations with intelligent recommendations
+
+### Auto-Blogging Platform
+- Autonomous content generation with AI integration
+- Scheduled publishing with fallback mechanisms
+- SEO optimization and keyword research automation
+- Content refresh and update automation
+
+### Analytics Dashboard
+- Real-time engagement metrics and performance tracking
+- Image analytics with optimization recommendations
+- Label effectiveness analysis and trending topics monitoring
+- Custom reporting and data visualization
+
+### Configuration Management
+- Version-controlled configuration with rollback capabilities
+- Role-based access control with audit logging
+- Validation engine for configuration integrity
+- Automated backup and recovery procedures
