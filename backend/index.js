@@ -12,6 +12,7 @@ const imageRoutes = require('./routes/imageRoutes'); // Image automation routes
 const intelligentSchedulingRoutes = require('./routes/intelligentSchedulingRoutes'); // Intelligent scheduling routes
 const automationConfigRoutes = require('./routes/automationConfigRoutes'); // Automation config management routes
 const adminRoutes = require('./routes/adminRoutes'); // Admin routes
+const calendarRoutes = require('./routes/calendarRoutes'); // Calendar routes
 const db = require('./models/db'); // Database connection helper
 const analyticsService = require('./services/analyticsService');
 const seoService = require('./services/seoService');
@@ -68,6 +69,7 @@ console.log('Registering automation config routes...'); // Debug log
 app.use('/api/automation-config', automationConfigRoutes); // Automation config routes
 console.log('Automation config routes registered successfully'); // Debug log
 app.use('/api/admin', adminRoutes); // Admin routes
+app.use('/api/calendar', calendarRoutes); // Calendar routes
 
 // Full Automation Orchestrator endpoints
 app.post('/api/automation/start', async (req, res) => {

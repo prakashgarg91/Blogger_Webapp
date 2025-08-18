@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { LogOut, Home, FileText, Settings, ChevronRight, User as UserIcon } from 'lucide-react'
+import { LogOut, Home, FileText, Settings, ChevronRight, User as UserIcon, Calendar } from 'lucide-react'
 import { IconButton, Button } from './ui'
 
 export default function Header() {
@@ -191,6 +191,16 @@ export default function Header() {
                     className="transition-all duration-200"
                   >
                     Settings
+                  </Button>
+                  <Button
+                    as={Link}
+                    to={`/calendar`}
+                    variant={location.pathname.includes('/calendar') ? 'primary' : 'ghost'}
+                    size="small"
+                    icon={<Calendar />}
+                    className="transition-all duration-200"
+                  >
+                    Calendar
                   </Button>
                   <Button
                     as={Link}
