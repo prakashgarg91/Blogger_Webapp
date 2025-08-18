@@ -177,14 +177,6 @@ export default function BlogList() {
             Manage your blogs and content with powerful tools and insights
           </p>
         </div>
-        <Button
-          as={Link}
-          to="/blog/new"
-          variant="primary"
-          icon={<Plus />}
-        >
-          Create Blog
-        </Button>
       </div>
 
       {/* Stats overview */}
@@ -394,14 +386,6 @@ export default function BlogList() {
             <p className="text-body mb-6">
               Get started by creating your first blog or connecting an existing one.
             </p>
-            <Button
-              as={Link}
-              to="/blog/new"
-              variant="primary"
-              icon={<Plus />}
-            >
-              Create Your First Blog
-            </Button>
           </div>
         </div>
       )}

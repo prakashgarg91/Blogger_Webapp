@@ -18,6 +18,7 @@ import AutomationDashboard from './components/AutomationDashboard'
 import AutomationConfigManager from './components/AutomationConfigManager'
 import ButtonTest from './components/ButtonTest'
 import { AuthProvider } from './context/AuthContext'
+import { ToastProvider } from './components/ui/Toast'
 import { useAuth } from './hooks/useAuth'
 import './App.css'
 
@@ -64,7 +65,9 @@ function App() {
   
   return (
     <AuthProvider>
-      <AppContent />
+      <ToastProvider>
+        <AppContent />
+      </ToastProvider>
     </AuthProvider>
   )
 }
