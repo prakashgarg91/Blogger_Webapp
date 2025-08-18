@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { useAuth } from '../hooks/useAuth'
 import bloggerApi from '../services/bloggerApi'
+import axios from 'axios'
 import { Link } from 'react-router-dom'
 import {
   Globe,
@@ -13,9 +14,12 @@ import {
   Plus,
   BarChart3,
   Eye,
-  ExternalLink
+  ExternalLink,
+  Settings,
 } from 'lucide-react'
-import { Button, IconButton } from './ui'
+import { Button, IconButton, Modal } from './ui'
+import BulkSettingsUpdate from './admin/BulkSettingsUpdate'
+import BulkThemeApply from './admin/BulkThemeApply'
 
 export default function BlogList() {
   const { accessToken } = useAuth()
@@ -24,8 +28,58 @@ export default function BlogList() {
   const [error, setError] = useState(null)
   const [selected, setSelected] = useState([])
   const [selectAll, setSelectAll] = useState(false)
-  const [fetchingPosts, setFetchingPosts] = useState(false)
-  const [fetchedPosts, setFetchedPosts] = useState({})
+  const [isBulkActionsModalOpen, setIsBulkActionsModalOpen] = useState(false)
+  const [isBulkSettingsModalOpen, setIsBulkSettingsModalOpen] = useState(false)
+  const [isBulkThemeModalOpen, setIsBulkThemeModalOpen] = useState(false)
+
+  const handleBulkExport = async () => {
+    try {
+      const response = await axios.post('/api/admin/blogs/export', {
+        blogIds: selected,
+      }, {
+        responseType: 'blob',
+      });
+
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', 'blogs-export.zip');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      alert('Failed to export blogs.');
+      console.error(err);
+    }
+  };
+
+  const handleBulkThemeApply = async (themeName) => {
+    try {
+      await axios.put('/api/admin/blogs/theme', {
+        blogIds: selected,
+        themeName,
+      });
+      alert('Bulk theme apply successful!');
+      setIsBulkThemeModalOpen(false);
+    } catch (err) {
+      alert('Failed to apply theme.');
+      console.error(err);
+    }
+  };
+
+  const handleBulkSettingsUpdate = async (settings) => {
+    try {
+      await axios.put('/api/admin/blogs/settings', {
+        blogIds: selected,
+        settings,
+      });
+      alert('Bulk settings update successful!');
+      setIsBulkSettingsModalOpen(false);
+    } catch (err) {
+      alert('Failed to update blog settings.');
+      console.error(err);
+    }
+  };
 
   useEffect(() => {
     async function fetchBlogs() {
@@ -97,23 +151,6 @@ export default function BlogList() {
   const handleSelectAll = () => {
     setSelectAll(!selectAll)
     setSelected(!selectAll ? blogs.map(blog => blog.id) : [])
-  }
-
-  const handleFetchPosts = async () => {
-    setFetchingPosts(true)
-    const results = {}
-    for (const blogId of selected) {
-      try {
-        const posts = await bloggerApi.getBlogPosts(blogId, accessToken)
-        results[blogId] = posts
-        
-      } catch (e) {
-        results[blogId] = { error: true, message: e.message }
-        console.error(`Failed to fetch posts for blog ${blogId}`, e)
-      }
-    }
-    setFetchedPosts(results)
-    setFetchingPosts(false)
   }
 
   const formatDate = (dateString) => {
@@ -245,13 +282,11 @@ export default function BlogList() {
             {selected.length > 0 && (
               <div className="flex items-center space-x-2">
                 <Button
-                  onClick={handleFetchPosts}
-                  disabled={fetchingPosts}
-                  loading={fetchingPosts}
-                  variant="outline"
-                  icon={!fetchingPosts ? <Download /> : undefined}
+                  onClick={() => setIsBulkActionsModalOpen(true)}
+                  variant="primary"
+                  icon={<Settings />}
                 >
-                  {fetchingPosts ? 'Fetching...' : 'Fetch Posts'}
+                  Bulk Actions
                 </Button>
               </div>
             )}
@@ -345,34 +380,56 @@ export default function BlogList() {
         ))}
       </div>
 
-      {/* Fetched posts results */}
-      {Object.keys(fetchedPosts).length > 0 && (
-        <div className="card">
-          <div className="card-header">
-            <h3 className="text-heading font-semibold">Bulk Fetch Results</h3>
+      <Modal
+        isOpen={isBulkActionsModalOpen}
+        onClose={() => setIsBulkActionsModalOpen(false)}
+        title="Bulk Actions"
+      >
+        <div className="space-y-6">
+          <div>
+            <h4 className="font-medium text-gray-800 mb-2">Export</h4>
+            <p className="text-sm text-gray-600 mb-2">Export the content of the selected {selected.length} blog(s) as a zip archive.</p>
+            <Button onClick={handleBulkExport} variant="outline">Export Content</Button>
           </div>
-          <div className="space-y-3">
-            {Object.entries(fetchedPosts).map(([blogId, posts]) => {
-              const blog = blogs.find(b => b.id === blogId)
-              return (
-                <div key={blogId} className="flex items-center justify-between p-3 bg-secondary-50 rounded-lg">
-                  <div>
-                    <p className="font-medium text-subheading">{blog?.name || blogId}</p>
-                    <p className="text-caption">
-                      {Array.isArray(posts) 
-                        ? `Successfully fetched ${posts.length} posts` 
-                        : `Error: ${posts.message || 'Failed to fetch posts'}`
-                      }
-                    </p>
-                  </div>
-                  <div className={`badge ${Array.isArray(posts) ? 'badge-success' : 'badge-error'}`}>
-                    {Array.isArray(posts) ? 'Success' : 'Error'}
-                  </div>
-                </div>
-              )
-            })}
+          <div>
+            <h4 className="font-medium text-gray-800 mb-2">Settings</h4>
+            <p className="text-sm text-gray-600 mb-2">Apply settings to the selected {selected.length} blog(s).</p>
+            <Button onClick={() => setIsBulkSettingsModalOpen(true)} variant="outline">Update Settings</Button>
+          </div>
+          <div>
+            <h4 className="font-medium text-gray-800 mb-2">Theme</h4>
+            <p className="text-sm text-gray-600 mb-2">Apply a theme to the selected {selected.length} blog(s).</p>
+            <Button onClick={() => setIsBulkThemeModalOpen(true)} variant="outline">Apply Theme</Button>
           </div>
         </div>
+      </Modal>
+
+      {isBulkSettingsModalOpen && (
+        <Modal
+          isOpen={isBulkSettingsModalOpen}
+          onClose={() => setIsBulkSettingsModalOpen(false)}
+          title="Bulk Update Settings"
+        >
+          <BulkSettingsUpdate
+            blogs={selected}
+            onUpdate={handleBulkSettingsUpdate}
+            onClose={() => setIsBulkSettingsModalOpen(false)}
+          />
+        </Modal>
+      )}
+
+      {isBulkThemeModalOpen && (
+        <Modal
+          isOpen={isBulkThemeModalOpen}
+          onClose={() => setIsBulkThemeModalOpen(false)}
+          title="Bulk Apply Theme"
+        >
+          <BulkThemeApply
+            blogs={selected}
+            onApply={handleBulkThemeApply}
+            onClose={() => setIsBulkThemeModalOpen(false)}
+          />
+        </Modal>
       )}
 
       {/* Empty state */}

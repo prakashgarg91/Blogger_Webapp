@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const rbacMiddleware = require('../middleware/rbac');
+const archiver = require('archiver');
 
 // Mock data for now
 const users = [
@@ -61,6 +62,53 @@ router.delete('/blogs/:id', rbacMiddleware('manage_blogs'), (req, res) => {
   } else {
     res.status(404).json({ error: 'Blog not found' });
   }
+});
+
+// Bulk update blog settings
+router.put('/blogs/settings', rbacMiddleware('manage_blogs'), (req, res) => {
+  const { blogIds, settings } = req.body;
+
+  // Mock implementation
+  console.log(`Bulk updating settings for blogs: ${blogIds}`);
+  console.log('New settings:', settings);
+
+  res.json({ success: true, message: 'Blog settings updated successfully.' });
+});
+
+// Bulk apply theme to blogs
+router.put('/blogs/theme', rbacMiddleware('manage_blogs'), (req, res) => {
+  const { blogIds, themeName } = req.body;
+
+  // Mock implementation
+  console.log(`Bulk applying theme "${themeName}" to blogs: ${blogIds}`);
+
+  res.json({ success: true, message: 'Theme applied successfully.' });
+});
+
+// Bulk export blog content
+router.post('/blogs/export', rbacMiddleware('manage_blogs'), (req, res) => {
+  const { blogIds } = req.body;
+
+  res.attachment('blogs-export.zip');
+  const archive = archiver('zip', {
+    zlib: { level: 9 } // Sets the compression level.
+  });
+
+  archive.on('error', function(err) {
+    res.status(500).send({error: err.message});
+  });
+
+  //pipe response to client
+  archive.pipe(res);
+
+  for (const blogId of blogIds) {
+    const blog = blogs.find(b => b.id === parseInt(blogId));
+    if (blog) {
+      archive.append(`This is a mock export for blog: ${blog.name}`, { name: `${blog.name}.txt` });
+    }
+  }
+
+  archive.finalize();
 });
 
 // App Settings Management
