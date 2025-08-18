@@ -2,29 +2,27 @@ import React, { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { Trash2, Plus } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import { useToast } from './ui/Toast'
 import bloggerApi from '../services/bloggerApi'
 import aiService from '../services/aiService'
-import AIModelSelector from './AIModelSelector'
+import BulkActionsPanel from './BulkActionsPanel'
+import PostCard from './PostCard'
 import { Button, IconButton } from './ui'
 
 export default function PostList() {
   const { blogId } = useParams()
   const { accessToken } = useAuth()
+  const { toast } = useToast()
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [error, setError] = useState(null) // Keep for now, might be used for error boundary
   const [selectedPosts, setSelectedPosts] = useState([])
   const [selectAll, setSelectAll] = useState(false)
-  const [newLabel, setNewLabel] = useState('')
   const [updatingLabels, setUpdatingLabels] = useState(false)
-  const [newLocation, setNewLocation] = useState('')
   const [updatingLocation, setUpdatingLocation] = useState(false)
-  const [newDescription, setNewDescription] = useState('')
   const [updatingDescription, setUpdatingDescription] = useState(false)
   const [updatingPublishStatus, setUpdatingPublishStatus] = useState(false)
   const [deletingPosts, setDeletingPosts] = useState(false)
-  const [showDatePicker, setShowDatePicker] = useState(null)
-  const [selectedPostDate, setSelectedPostDate] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
   const [filterLabel, setFilterLabel] = useState('')
   const [lastDeletedPosts, setLastDeletedPosts] = useState(null)
@@ -130,12 +128,12 @@ export default function PostList() {
     }
   }
 
-  const handleBulkLabelUpdate = async () => {
-    if (!newLabel.trim()) {
-      alert('Please enter a label to apply.')
+  const handleBulkLabelUpdate = async (label) => {
+    if (!label.trim()) {
+      toast.warning('Please enter a label to apply.')
       return
     }
-    if (!window.confirm(`Are you sure you want to add label "${newLabel}" to ${selectedPosts.length} post(s)?`)) {
+    if (!window.confirm(`Are you sure you want to add label "${label}" to ${selectedPosts.length} post(s)?`)) {
       return
     }
 
@@ -148,7 +146,7 @@ export default function PostList() {
       try {
         const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
         const currentLabels = postToUpdate.labels || []
-        const newLabels = Array.from(new Set([...currentLabels, newLabel.trim()]))
+        const newLabels = Array.from(new Set([...currentLabels, label.trim()]))
         
         await bloggerApi.updatePost(blogId, postId, { labels: newLabels }, accessToken)
         
@@ -164,22 +162,21 @@ export default function PostList() {
 
     setPosts(updatedPosts)
     setSelectedPosts([])
-    setNewLabel('')
     setUpdatingLabels(false)
 
     if (failedUpdates.length > 0) {
-      setError(`Failed to update labels for ${failedUpdates.length} post(s). Check console for details.`)
+      toast.error(`Failed to update labels for ${failedUpdates.length} post(s).`)
     } else {
-      alert('Labels updated successfully!')
+      toast.success('Labels updated successfully!')
     }
   }
 
-  const handleBulkLocationUpdate = async () => {
-    if (!newLocation.trim()) {
-      alert('Please enter a location to apply.')
+  const handleBulkLocationUpdate = async (location) => {
+    if (!location.trim()) {
+      toast.warning('Please enter a location to apply.')
       return
     }
-    if (!window.confirm(`Are you sure you want to set location to "${newLocation}" for ${selectedPosts.length} post(s)?`)) {
+    if (!window.confirm(`Are you sure you want to set location to "${location}" for ${selectedPosts.length} post(s)?`)) {
       return
     }
 
@@ -194,11 +191,11 @@ export default function PostList() {
         // It's usually part of the post's `location` object which includes lat, lng, name, etc.
         // For simplicity, we'll assume a basic update to the 'name' field of the location object.
         // A more robust solution would involve fetching the existing post and merging location data.
-        await bloggerApi.updatePost(blogId, postId, { location: { name: newLocation.trim() } }, accessToken)
+        await bloggerApi.updatePost(blogId, postId, { location: { name: location.trim() } }, accessToken)
         
         const index = updatedPosts.findIndex(p => p.id === postId)
         if (index !== -1) {
-          updatedPosts[index] = { ...updatedPosts[index], location: { name: newLocation.trim() } }
+          updatedPosts[index] = { ...updatedPosts[index], location: { name: location.trim() } }
         }
       } catch (e) {
         console.error(`Failed to update location for post ${postId}:`, e)
@@ -208,22 +205,21 @@ export default function PostList() {
 
     setPosts(updatedPosts)
     setSelectedPosts([])
-    setNewLocation('')
     setUpdatingLocation(false)
 
     if (failedUpdates.length > 0) {
-      setError(`Failed to update location for ${failedUpdates.length} post(s). Check console for details.`)
+      toast.error(`Failed to update location for ${failedUpdates.length} post(s).`)
     } else {
-      alert('Location updated successfully!')
+      toast.success('Location updated successfully!')
     }
   }
 
-  const handleBulkDescriptionUpdate = async () => {
-    if (!newDescription.trim()) {
-      alert('Please enter a description to apply.')
+  const handleBulkDescriptionUpdate = async (description) => {
+    if (!description.trim()) {
+      toast.warning('Please enter a meta description to apply.')
       return
     }
-    if (!window.confirm(`Are you sure you want to set description to "${newDescription}" for ${selectedPosts.length} post(s)?`)) {
+    if (!window.confirm(`Are you sure you want to set the meta description for ${selectedPosts.length} post(s)? This will be added as an HTML comment.`)) {
       return
     }
 
@@ -234,27 +230,37 @@ export default function PostList() {
 
     for (const postId of selectedPosts) {
       try {
-        await bloggerApi.updatePost(blogId, postId, { content: newDescription.trim() }, accessToken)
-        
+        const postToUpdate = await bloggerApi.getPost(blogId, postId, accessToken)
+        let updatedContent = postToUpdate.content
+        const generatedDescription = description.trim()
+
+        const existingDescMatch = updatedContent.match(/<!-- Description: .*? -->\n/)
+        if (existingDescMatch) {
+          updatedContent = updatedContent.replace(/<!-- Description: .*? -->\n/, `<!-- Description: ${generatedDescription} -->\n`)
+        } else {
+          updatedContent = `<!-- Description: ${generatedDescription} -->\n${updatedContent}`
+        }
+
+        await bloggerApi.updatePost(blogId, postId, { content: updatedContent }, accessToken)
+
         const index = updatedPosts.findIndex(p => p.id === postId)
         if (index !== -1) {
-          updatedPosts[index] = { ...updatedPosts[index], content: newDescription.trim() }
+          updatedPosts[index] = { ...updatedPosts[index], content: updatedContent }
         }
       } catch (e) {
-        console.error(`Failed to update description for post ${postId}:`, e)
+        console.error(`Failed to update meta description for post ${postId}:`, e)
         failedUpdates.push(postId)
       }
     }
 
     setPosts(updatedPosts)
     setSelectedPosts([])
-    setNewDescription('')
     setUpdatingDescription(false)
 
     if (failedUpdates.length > 0) {
-      setError(`Failed to update description for ${failedUpdates.length} post(s). Check console for details.`)
+      toast.error(`Failed to update meta description for ${failedUpdates.length} post(s).`)
     } else {
-      alert('Description updated successfully!')
+      toast.success('Meta descriptions updated successfully!')
     }
   }
 
@@ -288,9 +294,9 @@ export default function PostList() {
     setUpdatingPublishStatus(false)
 
     if (failedUpdates.length > 0) {
-      setError(`Failed to ${action} ${failedUpdates.length} post(s). Check console for details.`)
+      toast.error(`Failed to ${action} ${failedUpdates.length} post(s).`)
     } else {
-      alert(`Post(s) ${action}ed successfully!`)
+      toast.success(`Post(s) ${action}ed successfully!`)
     }
   }
 
@@ -319,9 +325,9 @@ export default function PostList() {
     setDeletingPosts(false)
 
     if (failedDeletes.length > 0) {
-      setError(`Failed to delete ${failedDeletes.length} post(s). Check console for details.`)
+      toast.error(`Failed to delete ${failedDeletes.length} post(s).`)
     } else {
-      alert('Post(s) deleted successfully!')
+      toast.success('Post(s) deleted successfully!')
       setLastDeletedPosts(posts.filter(post => successfulDeletes.includes(post.id)))
       setShowUndo(true)
       setTimeout(() => setShowUndo(false), 5000) // Hide undo button after 5 seconds
@@ -332,7 +338,7 @@ export default function PostList() {
     setPosts(prevPosts => [...prevPosts, ...lastDeletedPosts])
     setLastDeletedPosts(null)
     setShowUndo(false)
-    alert('Deletion undone!')
+    toast.info('Deletion undone!')
   }
 
   const handleUpdatePublishDate = async (postId, newDate) => {
@@ -340,12 +346,13 @@ export default function PostList() {
       const updatedPost = await bloggerApi.updatePost(blogId, postId, { published: newDate ? new Date(newDate).toISOString() : null }, accessToken)
       setPosts(prevPosts => prevPosts.map(post => post.id === postId ? updatedPost : post))
       setShowDatePicker(null)
-      alert('Post publish date updated successfully!')
+      toast.success('Post publish date updated successfully!')
     } catch (e) {
       console.error('Failed to update publish date:', e)
-      setError('Failed to update publish date. Please try again.')
+      toast.error('Failed to update publish date. Please try again.')
     }
   }
+
 
   const handleAIBulkLabelUpdate = async () => {
     if (!window.confirm(`Are you sure you want to use AI to analyze and update labels for ${selectedPosts.length} post(s)? This will optimize labels for SEO and website structure.`)) {
@@ -412,9 +419,9 @@ Content: ${postToUpdate.content.substring(0, 1500)}...`
     setAiUpdatingLabels(false)
 
     if (failedUpdates.length > 0) {
-      setError(`Failed to AI update labels for ${failedUpdates.length} post(s). Check console for details.`)
+      toast.error(`Failed to AI update labels for ${failedUpdates.length} post(s).`)
     } else {
-      alert('AI label updates completed successfully!')
+      toast.success('AI label updates completed successfully!')
     }
   }
 
@@ -480,9 +487,9 @@ Content: ${postToUpdate.content.substring(0, 1500)}...`
     setAiUpdatingLocation(false)
 
     if (failedUpdates.length > 0) {
-      setError(`Failed to AI update location for ${failedUpdates.length} post(s). Check console for details.`)
+      toast.error(`Failed to AI update location for ${failedUpdates.length} post(s).`)
     } else {
-      alert('AI location updates completed successfully!')
+      toast.success('AI location updates completed successfully!')
     }
   }
 
@@ -566,9 +573,9 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
     setAiGeneratingDescriptions(false)
 
     if (failedUpdates.length > 0) {
-      setError(`Failed to AI generate descriptions for ${failedUpdates.length} post(s). Check console for details.`)
+      toast.error(`Failed to AI generate descriptions for ${failedUpdates.length} post(s).`)
     } else {
-      alert('AI description generation completed successfully!')
+      toast.success('AI description generation completed successfully!')
     }
   }
 
@@ -648,104 +655,18 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
           </div>
         </div>
         {selectedPosts.length > 0 && (
-          <div className="mb-4 p-4 bg-gray-50 border rounded-lg">
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-sm text-gray-600">
-                <strong>{selectedPosts.length}</strong> post(s) selected for bulk actions.
-              </div>
-            </div>
-            
-            {/* Manual Bulk Operations - Clean Grid Layout */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Add Label</label>
-                <div className="flex space-x-2">
-                  <input
-                    type="text"
-                    placeholder="Add label (e.g., 'featured')"
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
-                    value={newLabel}
-                    onChange={(e) => setNewLabel(e.target.value)}
-                  />
-                  <Button
-                    variant="success"
-                    size="small"
-                    onClick={handleBulkLabelUpdate}
-                    loading={updatingLabels}
-                  >
-                    Apply Label
-                  </Button>
-                </div>
-              </div>
-              
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Update Location</label>
-                <div className="flex space-x-2">
-                  <input
-                    type="text"
-                    placeholder="Update location (e.g., 'New York')"
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    value={newLocation}
-                    onChange={(e) => setNewLocation(e.target.value)}
-                  />
-                  <Button
-                    variant="info"
-                    size="small"
-                    onClick={handleBulkLocationUpdate}
-                    loading={updatingLocation}
-                  >
-                    Update Location
-                  </Button>
-                </div>
-              </div>
-              
-              <div className="space-y-2">
-                <label className="block text-sm font-medium text-gray-700">Update Description</label>
-                <div className="flex space-x-2">
-                  <input
-                    type="text"
-                    placeholder="Update description (e.g., 'A great read')"
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
-                    value={newDescription}
-                    onChange={(e) => setNewDescription(e.target.value)}
-                  />
-                  <Button
-                    variant="primary"
-                    size="small"
-                    onClick={handleBulkDescriptionUpdate}
-                    loading={updatingDescription}
-                  >
-                    Update Description
-                  </Button>
-                </div>
-              </div>
-            </div>
-            
-            {/* Publish/Unpublish and Delete Actions */}
-            <div className="flex flex-wrap gap-2 border-t pt-4">
-              <button
-                className="px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 disabled:opacity-50"
-                onClick={() => handleBulkPublish(true)}
-                disabled={updatingPublishStatus}
-              >
-                {updatingPublishStatus ? 'Publishing...' : 'Publish Selected'}
-              </button>
-              <button
-                className="px-4 py-2 bg-yellow-600 text-white text-sm font-medium rounded-md hover:bg-yellow-700 focus:outline-none focus:ring-2 focus:ring-yellow-500 disabled:opacity-50"
-                onClick={() => handleBulkPublish(false)}
-                disabled={updatingPublishStatus}
-              >
-                {updatingPublishStatus ? 'Unpublishing...' : 'Unpublish Selected'}
-              </button>
-              <button
-                className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50"
-                onClick={handleBulkDelete}
-                disabled={deletingPosts}
-              >
-                {deletingPosts ? 'Deleting...' : 'Delete Selected'}
-              </button>
-            </div>
-          </div>
+          <BulkActionsPanel
+            selectedPosts={selectedPosts}
+            onClearSelection={() => setSelectedPosts([])}
+            onBulkLabelUpdate={handleBulkLabelUpdate}
+            onBulkLocationUpdate={handleBulkLocationUpdate}
+            onBulkDescriptionUpdate={handleBulkDescriptionUpdate}
+            onBulkPublish={handleBulkPublish}
+            onBulkDelete={handleBulkDelete}
+            onAIBulkLabelUpdate={handleAIBulkLabelUpdate}
+            onAIBulkLocationUpdate={handleAIBulkLocationUpdate}
+            onAIBulkDescriptionGeneration={handleAIBulkDescriptionGeneration}
+          />
         )}
         {showUndo && (
           <div className="mb-4 p-2 bg-yellow-100 border border-yellow-400 rounded flex items-center justify-between">
@@ -760,175 +681,19 @@ Content: ${postToUpdate.content.substring(0, 1000)}...`
         )}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {filteredPosts.map(post => (
-            <div key={post.id} className="card group hover:shadow-medium transition-all duration-200">
-              <div className="flex items-start">
-                <input
-                  type="checkbox"
-                  checked={selectedPosts.includes(post.id)}
-                  onChange={() => handleSelectPost(post.id)}
-                  className="mr-3 mt-1"
-                />
-                <div>
-                  <h3 className="text-xl font-semibold mb-2">
-                    <Link to={`/blog/${blogId}/post/${post.id}/edit`} className="text-heading hover:text-primary-600 transition-colors">
-                      {post.title}
-                    </Link>
-                  </h3>
-                  <p className="text-body text-sm mb-4 line-clamp-3">{post.content}</p>
-                  {post.commentCount !== undefined && (
-                    <p className="text-caption">Comments: {post.commentCount}</p>
-                  )}
-                </div>
-              </div>
-              <div className="flex justify-end space-x-2 mt-2">
-                <Link
-                  to={`/blog/${blogId}/post/${post.id}/comments`}
-                  className="text-blue-600 hover:text-blue-800 flex items-center text-sm"
-                >
-                  Comments
-                </Link>
-                <Button
-                  variant="link"
-                  size="small"
-                  onClick={() => {
-                    setShowDatePicker(post.id)
-                    setSelectedPostDate(post.published ? new Date(post.published).toISOString().slice(0, 16) : '')
-                  }}
-                  className="text-blue-600 hover:text-blue-800"
-                >
-                  Reorder
-                </Button>
-                <Button
-                  variant="link"
-                  size="small"
-                  onClick={() => handleDeletePost(post.id)}
-                  className="text-red-600 hover:text-red-800"
-                  icon={<Trash2 className="h-4 w-4" />}
-                >
-                  Delete
-                </Button>
-              </div>
-              {showDatePicker === post.id && (
-                <div className="mt-2">
-                  <input
-                    type="datetime-local"
-                    value={selectedPostDate}
-                    onChange={(e) => setSelectedPostDate(e.target.value)}
-                    className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
-                  />
-                  <Button
-                    variant="info"
-                    size="small"
-                    onClick={() => handleUpdatePublishDate(post.id, selectedPostDate)}
-                    className="mt-2"
-                  >
-                    Set Date
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="small"
-                    onClick={() => setShowDatePicker(null)}
-                    className="mt-2 ml-2"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              )}
-            </div>
+            <PostCard
+              key={post.id}
+              post={post}
+              blogId={blogId}
+              isSelected={selectedPosts.includes(post.id)}
+              onSelectPost={handleSelectPost}
+              onDeletePost={handleDeletePost}
+              onUpdatePublishDate={handleUpdatePublishDate}
+            />
           ))}
         </div>
       </div>
 
-      {/* AI Operations Sidebar */}
-      {selectedPosts.length > 0 && (
-        <div className="w-80 flex-shrink-0">
-          <div className="sticky top-4">
-            <div className="bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-200 rounded-lg p-6 shadow-lg">
-              <div className="flex items-center mb-4">
-                <div className="bg-purple-600 rounded-lg p-2 mr-3">
-                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-purple-800">AI-Powered Bulk Operations</h3>
-                  <p className="text-sm text-purple-600">Intelligent automation for your content</p>
-                </div>
-              </div>
-              
-              {/* AI Model Selection */}
-              <div className="mb-4">
-                <AIModelSelector 
-                  onModelChange={(model) => {
-                    setSelectedModel(model)
-                    aiService.setSelectedModel(model)
-                  }}
-                  className="w-full"
-                />
-              </div>
-              
-              <div className="space-y-4">
-                <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <Button
-                    variant="primary"
-                    size="medium"
-                    onClick={handleAIBulkLabelUpdate}
-                    loading={aiUpdatingLabels}
-                    fullWidth
-                    className="bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 border-purple-600"
-                    icon={!aiUpdatingLabels && <span>🏷️</span>}
-                  >
-                    AI Bulk Label Update
-                  </Button>
-                  <p className="text-xs text-gray-600 mt-2">
-                    Analyze content and optimize labels for SEO and website structure
-                  </p>
-                </div>
-                
-                <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <Button
-                    variant="info"
-                    size="medium"
-                    onClick={handleAIBulkLocationUpdate}
-                    loading={aiUpdatingLocation}
-                    fullWidth
-                    className="bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 border-indigo-600"
-                    icon={!aiUpdatingLocation && <span>📍</span>}
-                  >
-                    AI Bulk Location Update
-                  </Button>
-                  <p className="text-xs text-gray-600 mt-2">
-                    Analyze content and detect relevant geographic locations
-                  </p>
-                </div>
-                
-                <div className="bg-white rounded-lg p-4 shadow-sm">
-                  <Button
-                    variant="success"
-                    size="medium"
-                    onClick={handleAIBulkDescriptionGeneration}
-                    loading={aiGeneratingDescriptions}
-                    fullWidth
-                    className="bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 border-green-600"
-                    icon={!aiGeneratingDescriptions && <span>📝</span>}
-                  >
-                    AI Bulk Description Generator
-                  </Button>
-                  <p className="text-xs text-gray-600 mt-2">
-                    Generate SEO-friendly meta descriptions for enhanced visibility
-                  </p>
-                </div>
-              </div>
-              
-              <div className="mt-6 pt-4 border-t border-purple-200">
-                <p className="text-xs text-gray-600 text-center">
-                  AI operations analyze post content and apply intelligent optimizations for SEO and website structure.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

@@ -21,7 +21,7 @@ export default {
           900: '#0c4a6e',
           950: '#082f49',
         },
-        secondary: {
+        gray: {
           50: '#fafafa',
           100: '#f4f4f5',
           200: '#e4e4e7',
@@ -34,7 +34,7 @@ export default {
           900: '#18181b',
           950: '#09090b',
         },
-        accent: {
+        danger: {
           50: '#fef2f2',
           100: '#fee2e2',
           200: '#fecaca',

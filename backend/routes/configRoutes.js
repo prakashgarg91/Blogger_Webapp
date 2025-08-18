@@ -6,11 +6,8 @@ const rbacMiddleware = require('../middleware/rbac');
 // Initialize service
 const configService = new ConfigurationService();
 
-// Apply RBAC middleware to all config routes
-router.use(rbacMiddleware);
-
 // Get current configuration
-router.get('/', async (req, res) => {
+router.get('/', rbacMiddleware('read'), async (req, res) => {
   try {
     const config = configService.getCurrentConfig();
     res.json(config);
@@ -20,7 +17,7 @@ router.get('/', async (req, res) => {
 });
 
 // Update configuration
-router.post('/', async (req, res) => {
+router.post('/', rbacMiddleware('write'), async (req, res) => {
   try {
     const result = await configService.updateConfig(req.body, req.user);
     res.json(result);
@@ -30,7 +27,7 @@ router.post('/', async (req, res) => {
 });
 
 // Get configuration history
-router.get('/history', async (req, res) => {
+router.get('/history', rbacMiddleware('read'), async (req, res) => {
   try {
     const history = await configService.getConfigHistory();
     res.json(history);
@@ -40,7 +37,7 @@ router.get('/history', async (req, res) => {
 });
 
 // Rollback to previous version
-router.post('/rollback/:versionId', async (req, res) => {
+router.post('/rollback/:versionId', rbacMiddleware('rollback'), async (req, res) => {
   try {
     const result = await configService.rollbackConfig(req.params.versionId, req.user);
     res.json(result);
