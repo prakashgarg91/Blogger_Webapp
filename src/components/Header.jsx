@@ -1,13 +1,14 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Link, useParams, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
-import { LogOut, Home, FileText, Settings, ChevronRight } from 'lucide-react'
+import { LogOut, Home, FileText, Settings, ChevronRight, User as UserIcon } from 'lucide-react'
 import { IconButton, Button } from './ui'
 
 export default function Header() {
   const { user, setAccessToken } = useAuth()
   const { blogId } = useParams()
   const location = useLocation()
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false)
 
   const handleLogout = () => {
     if (window.confirm('Are you sure you want to log out?')) {
@@ -55,7 +56,7 @@ export default function Header() {
   const breadcrumbs = getBreadcrumbs()
 
   return (
-    <header className="bg-white border-b border-secondary-200 shadow-sm sticky top-0 z-50">
+    <header className="bg-white border-b border-gray-200 shadow-sm sticky top-0 z-50">
       <div className="container mx-auto px-4">
         {/* Main header */}
         <div className="flex items-center justify-between h-16">
@@ -79,44 +80,66 @@ export default function Header() {
           {/* User menu */}
           <div className="flex items-center space-x-4">
             {user && (
-              <>
-                {/* User info */}
-                <div className="hidden md:flex items-center space-x-3">
-                  <div className="text-right">
-                    <p className="text-sm font-medium text-heading">
-                      {user.displayName || user.name}
-                    </p>
-                    <p className="text-xs text-caption">
-                      {user.email}
-                    </p>
-                  </div>
-                  {user.picture && (
-                    <img
-                      src={user.picture}
-                      alt={user.displayName || user.name}
-                      className="w-8 h-8 rounded-full border border-secondary-200"
-                    />
-                  )}
-                </div>
-
-                {/* Logout button */}
-                <IconButton
-                  onClick={handleLogout}
-                  variant="ghost"
-                  size="medium"
-                  tooltip="Logout"
-                  className="text-accent-600 hover:text-accent-700"
+              <div className="relative" onMouseLeave={() => setIsUserMenuOpen(false)}>
+                <button
+                  onMouseEnter={() => setIsUserMenuOpen(true)}
+                  className="flex items-center space-x-3 focus:outline-none"
                 >
-                  <LogOut />
-                </IconButton>
-              </>
+                  <div className="hidden md:flex items-center space-x-3">
+                    <div className="text-right">
+                      <p className="text-sm font-medium text-heading">
+                        {user.displayName || user.name}
+                      </p>
+                      <p className="text-xs text-caption">
+                        {user.email}
+                      </p>
+                    </div>
+                    {user.picture && (
+                      <img
+                        src={user.picture}
+                        alt={user.displayName || user.name}
+                        className="w-8 h-8 rounded-full border border-gray-200"
+                      />
+                    )}
+                  </div>
+                </button>
+                {isUserMenuOpen && (
+                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-50">
+                    <Link
+                      to="/profile"
+                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                      onClick={() => setIsUserMenuOpen(false)}
+                    >
+                      <UserIcon className="w-4 h-4 mr-2" />
+                      Profile
+                    </Link>
+                    {user.role === 'admin' && (
+                      <Link
+                        to="/admin"
+                        className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                        <Settings className="w-4 h-4 mr-2" />
+                        Admin
+                      </Link>
+                    )}
+                    <button
+                      onClick={handleLogout}
+                      className="w-full text-left flex items-center px-4 py-2 text-sm text-danger-600 hover:bg-danger-50"
+                    >
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
 
         {/* Navigation and breadcrumbs */}
         {user && (
-          <div className="py-3 border-t border-secondary-100">
+          <div className="py-3 border-t border-gray-100">
             <div className="flex items-center justify-between">
               {/* Breadcrumbs */}
               <nav className="breadcrumb">

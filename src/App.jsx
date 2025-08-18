@@ -17,6 +17,8 @@ import AutoBlogConfig from './components/AutoBlogConfig'
 import AutomationDashboard from './components/AutomationDashboard'
 import AutomationConfigManager from './components/AutomationConfigManager'
 import ButtonTest from './components/ButtonTest'
+import UserProfile from './components/UserProfile'
+import AdminDashboard from './components/AdminDashboard'
 import { AuthProvider } from './context/AuthContext'
 import { ToastProvider } from './components/ui/Toast'
 import { useAuth } from './hooks/useAuth'
@@ -54,6 +56,8 @@ function AppContent() {
             <Route path="/automation" element={<AutomationDashboard />} />
             <Route path="/automation-config" element={<AutomationConfigManager />} />
             <Route path="/button-test" element={<ButtonTest />} />
+            <Route path="/profile" element={<UserProfile />} />
+            {user.role === 'admin' && <Route path="/admin" element={<AdminDashboard />} />}
           </Routes>
         </div>
       </main>

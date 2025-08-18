@@ -8,30 +8,30 @@
 /* CSS Custom Properties for theming */
 :root {
   --color-background: #ffffff;
-  --color-surface: #f8fafc;
-  --color-border: #e2e8f0;
-  --color-text-primary: #1e293b;
-  --color-text-secondary: #64748b;
-  --color-text-muted: #94a3b8;
+  --color-surface: #f4f4f5; /* gray-100 */
+  --color-border: #e4e4e7; /* gray-200 */
+  --color-text-primary: #18181b; /* gray-900 */
+  --color-text-secondary: #52525b; /* gray-600 */
+  --color-text-muted: #a1a1aa; /* gray-400 */
 }
 
 [data-theme="dark"] {
-  --color-background: #0f172a;
-  --color-surface: #1e293b;
-  --color-border: #334155;
-  --color-text-primary: #f1f5f9;
-  --color-text-secondary: #cbd5e1;
-  --color-text-muted: #94a3b8;
+  --color-background: #09090b; /* gray-950 */
+  --color-surface: #18181b; /* gray-900 */
+  --color-border: #3f3f46; /* gray-700 */
+  --color-text-primary: #fafafa; /* gray-50 */
+  --color-text-secondary: #d4d4d8; /* gray-300 */
+  --color-text-muted: #71717a; /* gray-500 */
 }
 
 /* Base layer improvements */
 @layer base {
   * {
-    @apply border-secondary-200;
+    @apply border-gray-200;
   }
   
   body {
-    @apply bg-white text-secondary-900 antialiased;
+    @apply bg-white text-gray-900 antialiased;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: 'cv11', 'ss01';
     font-variation-settings: 'opsz' 32;
@@ -47,11 +47,11 @@
 @layer components {
   /* Card component */
   .card {
-    @apply bg-white rounded-xl shadow-soft border border-secondary-200 p-6;
+    @apply bg-white rounded-xl shadow-soft border border-gray-200 p-6;
   }
   
   .card-header {
-    @apply border-b border-secondary-200 pb-4 mb-4;
+    @apply border-b border-gray-200 pb-4 mb-4;
   }
   
   /* Button variants */
@@ -64,15 +64,15 @@
   }
   
   .btn-secondary {
-    @apply btn bg-secondary-100 text-secondary-900 hover:bg-secondary-200 focus:ring-secondary-500;
+    @apply btn bg-gray-100 text-gray-900 hover:bg-gray-200 focus:ring-gray-500;
   }
   
   .btn-outline {
-    @apply btn border border-secondary-300 bg-white text-secondary-700 hover:bg-secondary-50 focus:ring-secondary-500;
+    @apply btn border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 focus:ring-gray-500;
   }
   
   .btn-ghost {
-    @apply btn text-secondary-600 hover:bg-secondary-100 focus:ring-secondary-500;
+    @apply btn text-gray-600 hover:bg-gray-100 focus:ring-gray-500;
   }
   
   .btn-lg {
@@ -85,7 +85,7 @@
   
   /* Form inputs */
   .input {
-    @apply block w-full px-3 py-2 border border-secondary-300 rounded-lg placeholder-secondary-500 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200;
+    @apply block w-full px-3 py-2 border border-gray-300 rounded-lg placeholder-gray-500 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200;
   }
   
   .input-lg {
@@ -94,19 +94,19 @@
   
   /* Text styles */
   .text-heading {
-    @apply text-secondary-900 font-semibold tracking-tight;
+    @apply text-gray-900 font-semibold tracking-tight;
   }
   
   .text-subheading {
-    @apply text-secondary-700 font-medium;
+    @apply text-gray-700 font-medium;
   }
   
   .text-body {
-    @apply text-secondary-600;
+    @apply text-gray-600;
   }
   
   .text-caption {
-    @apply text-secondary-500 text-sm;
+    @apply text-gray-500 text-sm;
   }
   
   /* Status badges */
@@ -123,7 +123,7 @@
   }
   
   .badge-error {
-    @apply badge bg-accent-100 text-accent-800;
+    @apply badge bg-danger-100 text-danger-800;
   }
   
   .badge-info {
@@ -132,20 +132,20 @@
   
   /* Loading spinner */
   .spinner {
-    @apply animate-spin rounded-full border-2 border-secondary-200 border-t-primary-600;
+    @apply animate-spin rounded-full border-2 border-gray-200 border-t-primary-600;
   }
   
   /* Navigation breadcrumb */
   .breadcrumb {
-    @apply flex items-center space-x-2 text-sm text-secondary-500;
+    @apply flex items-center space-x-2 text-sm text-gray-500;
   }
   
   .breadcrumb-item {
-    @apply hover:text-secondary-700 transition-colors duration-200;
+    @apply hover:text-gray-700 transition-colors duration-200;
   }
   
   .breadcrumb-separator {
-    @apply text-secondary-400;
+    @apply text-gray-400;
   }
 }
 
