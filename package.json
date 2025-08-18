@@ -12,7 +12,7 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "health-check": "node health-check.js",
-    "test:e2e": "node e2e-tests/testRunner.js",
+    "test:e2e": "node e2e-tests/testRunner.cjs",
     "start": "node backend/index.js",
     "install:all": "npm install && cd backend && npm install",
     "build:prod": "NODE_ENV=production npm run build",
@@ -48,6 +48,7 @@
   },
   "devDependencies": {
     "@aws-sdk/client-cloudformation": "^3.470.0",
+    "@aws-sdk/client-rds": "^3.864.0",
     "@azure/arm-resources": "^5.2.0",
     "@babel/preset-env": "^7.28.0",
     "@babel/preset-react": "^7.27.1",

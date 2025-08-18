@@ -1,8 +1,8 @@
-const ServiceMonitor = require('./serviceMonitor');
-const DeploymentValidator = require('./deploymentValidator');
-const DatabaseTester = require('./databaseTester');
-const FailureSimulator = require('./failureSimulator');
-const ReportGenerator = require('./reportGenerator');
+const ServiceMonitor = require('./serviceMonitor.cjs');
+const DeploymentValidator = require('./deploymentValidator.cjs');
+const DatabaseTester = require('./databaseTester.cjs');
+const FailureSimulator = require('./failureSimulator.cjs');
+const ReportGenerator = require('./reportGenerator.cjs');
 
 class TestRunner {
   constructor() {
