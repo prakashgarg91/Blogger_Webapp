@@ -2,238 +2,364 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project Architecture
+## 🎯 PROJECT OVERVIEW
 
-This is a full-stack Blogger management webapp with advanced AI integration and automation features:
-- **Frontend**: React 18 (Vite) with TailwindCSS and comprehensive UI component system
-- **Backend**: Node.js/Express with MongoDB for scheduling, configuration management, and analytics
-- **APIs**: Google Blogger API, Gemini AI, Perplexity for content generation, Google Trends
-- **Authentication**: Google OAuth2 for Blogger access with demo mode support
-- **Database**: MongoDB with Mongoose ODM for data modeling
-- **Scheduling**: Node-cron for automated publishing and content management
+**Blogger Manager Webapp** - A full-stack React application for professional Blogger content management with AI-powered features, automation, and multi-platform integration.
 
-### Key Components
-- Frontend handles Blogger API interactions with centralized service layer
-- Backend provides RESTful APIs for scheduling, analytics, and AI-powered features
-- MongoDB stores scheduled posts, configuration versions, audit logs, and analytics data
-- Comprehensive AI integration for content generation, SEO optimization, and smart labeling
-- Advanced UI component library with consistent design patterns
+### Architecture
+- **Frontend**: React 18 + Vite + Tailwind CSS (SPA)
+- **Backend**: Node.js + Express + MongoDB + Cron scheduling
+- **APIs**: Google Blogger API, Gemini AI, Perplexity AI
+- **Testing**: Jest + React Testing Library + E2E automation
+- **Deployment**: Multi-cloud (AWS, Azure, GCP) + Docker support
 
-## Development Commands
+## 🚀 DEVELOPMENT COMMANDS
 
-### Setup & Installation
+### Essential Commands
 ```bash
-# Install all dependencies (frontend + backend)
-npm run install:all
+# Development
+npm run dev                 # Start dev server (localhost:5173)
+npm run install:all        # Install all dependencies (frontend + backend)
 
-# Or install separately:
-npm install                    # Frontend dependencies
-cd backend && npm install      # Backend dependencies
+# Backend
+cd backend && node index.js  # Start backend service (localhost:3001)
+
+# Build & Deploy
+npm run build              # Production build
+npm run build:prod         # Production build with NODE_ENV=production
+npm run build:exe          # Build standalone executable
+
+# Testing
+npm test                   # Run unit tests
+npm run test:watch         # Run tests in watch mode  
+npm run test:coverage      # Run tests with coverage
+npm run test:e2e          # Run E2E tests
+npm run health-check       # API health check
+
+# Code Quality
+npm run lint              # ESLint code linting
+
+# Multi-Cloud Deployment
+npm run deploy:local      # Deploy locally
+npm run deploy:aws        # Deploy to AWS
+npm run deploy:azure      # Deploy to Azure  
+npm run deploy:gcp        # Deploy to GCP
 ```
 
-### Development Servers
+### Environment Setup
+1. Copy `.env.example` to `.env` and configure:
+   - `VITE_GOOGLE_CLIENT_ID` - Google OAuth client
+   - `VITE_GEMINI_API_KEY` - Gemini AI API key  
+   - `VITE_PERPLEXITY_API_KEY` - Perplexity API key
+2. Backend `.env` requires `MONGODB_URI` and `PORT=3001`
+3. Demo login available for testing without API keys
+
+## 🏗️ ARCHITECTURE PATTERNS
+
+### Component Architecture
+- **UI Components**: Reusable components in `src/components/ui/`
+- **Feature Components**: Feature-specific components in `src/components/`
+- **Admin Components**: Admin interface in `src/components/admin/`
+- **Services**: API integrations in `src/services/`
+- **Context**: Global state management with AuthContext
+
+### Key Architectural Patterns
+```javascript
+// API Service Pattern
+export const bloggerApi = {
+  getBlogPosts: async (blogId, accessToken) => {
+    // Consistent error handling and authentication
+  }
+}
+
+// Fallback Data Source Pattern  
+class DataSource {
+  constructor() {
+    this.primarySource = memory;     // MCP integration (currently mocked)
+    this.secondarySource = database; // Local fallback
+  }
+}
+
+// Component Pattern with Hooks
+function Component() {
+  const { user, accessToken } = useAuth(); // Global auth state
+  const [loading, setLoading] = useState(false); // Local state
+  // Consistent loading, error, and success patterns
+}
+```
+
+### State Management Strategy
+- **Authentication**: React Context (`AuthContext`) for user state
+- **Local State**: `useState` for component-specific state
+- **Side Effects**: `useEffect` with proper dependency arrays
+- **API Integration**: Centralized in service layers
+
+## 🤖 INTELLIGENT AGENT INTEGRATION
+
+### Available Agent Types
+The project leverages Claude Code's agent system for specialized development tasks:
+
+#### Core Development Agents
+- **`frontend-lead`** - React/UI architecture and component development  
+- **`backend-lead`** - Node.js/Express API and database management
+- **`api-developer`** - REST API endpoints and integration patterns
+- **`database-developer`** - MongoDB schema and query optimization
+- **`auth-security-developer`** - OAuth, authentication, and security
+
+#### UI/UX Specialists  
+- **`ui-component-developer`** - Reusable UI components and design systems
+- **`responsive-developer`** - Mobile-first responsive design
+- **`accessibility-specialist`** - WCAG compliance and inclusive design
+- **`bundle-optimizer`** - Build optimization and performance
+
+#### Quality & Testing Agents
+- **`automation-testing-engineer`** - Automated testing strategies
+- **`unit-test-developer`** - Jest and React Testing Library tests
+- **`e2e-test-developer`** - End-to-end testing with browser automation  
+- **`code-reviewer`** - Code quality and best practices
+- **`performance-optimizer`** - Application performance optimization
+
+#### AI & Integration Specialists
+- **`ai-integration-developer`** - Gemini and Perplexity API integrations
+- **`integration-developer`** - Third-party service integrations
+- **`analytics-developer`** - Analytics tracking and dashboards
+
+#### DevOps & Deployment
+- **`deployment-specialist`** - Multi-cloud deployment automation
+- **`ci-cd-developer`** - Continuous integration and deployment
+- **`monitoring-developer`** - Application monitoring and logging
+
+### Agent Usage Patterns
 ```bash
-# Start frontend development server
-npm run dev                    # Runs on http://localhost:5173
+# For new feature development
+Feature Request → TodoWrite → Agent Assignment → 
+frontend-lead + backend-lead → Integration → 
+automation-testing-engineer → Deployment
 
-# Start backend server (separate terminal)
-cd backend && node index.js   # Runs on http://localhost:5000
+# For UI improvements  
+UI Request → ui-component-developer → 
+responsive-developer → accessibility-specialist → 
+Testing → Evidence Screenshots
+
+# For API development
+API Request → api-developer → database-developer → 
+auth-security-developer → integration-developer → 
+Testing → Documentation
 ```
 
-### Testing
+## 🔧 MCP (MODEL CONTEXT PROTOCOL) INTEGRATION
+
+### Available MCP Capabilities
+The project has access to powerful MCP tools for enhanced development:
+
+#### Memory & Knowledge Management
+```javascript
+// Store user preferences and project context
+await mcp__codebase_indexing__qdrant_store({
+  information: "User prefers dark theme and compact layout",
+  metadata: { userId: "user123", type: "preference" }
+});
+
+// Retrieve personalized information
+const userPrefs = await mcp__codebase_indexing__qdrant_find({
+  query: "user preferences for UI layout"
+});
+```
+
+#### Documentation & Library Integration  
+```javascript
+// Get up-to-date library documentation
+const reactDocs = await mcp__context7__resolve_library_id({
+  libraryName: "react"
+});
+
+const docs = await mcp__context7__get_library_docs({
+  context7CompatibleLibraryID: reactDocs.id,
+  topic: "hooks",
+  tokens: 10000
+});
+```
+
+#### Browser Automation & Testing
+```javascript
+// Automated UI testing and content generation
+await mcp__puppeteer__puppeteer_navigate({
+  url: "https://example.com/blog-content"
+});
+
+await mcp__puppeteer__puppeteer_screenshot({
+  name: "content_research",
+  width: 1920,
+  height: 1080
+});
+```
+
+#### Complex Problem Solving
+```javascript
+// Sequential thinking for complex development decisions
+await mcp__sequential_thinking__sequentialthinking({
+  thought: "Analyzing optimal architecture for multi-blog management",
+  thoughtNumber: 1,
+  totalThoughts: 5,
+  nextThoughtNeeded: true
+});
+```
+
+### MCP Integration Architecture
+- **Primary**: MCP services for dynamic data and context
+- **Fallback**: Local database for offline capability  
+- **Resilience**: Automatic failover with caching
+- **Testing**: Comprehensive MCP availability testing
+
+## 🧪 TESTING STRATEGY
+
+### Test Structure
+```
+src/__tests__/              # Component tests
+src/services/__tests__/     # Service integration tests  
+e2e-tests/                  # End-to-end test scenarios
+```
+
+### Testing Patterns
+- **Unit Tests**: Jest + React Testing Library
+- **Integration Tests**: API endpoint testing
+- **E2E Tests**: Browser automation with custom test runner
+- **MCP Testing**: Mock MCP services with availability simulation
+
+### Testing Commands by Type
 ```bash
-npm test                      # Run all Jest tests
-npm run test:watch           # Run tests in watch mode
-npm run test:coverage        # Run tests with coverage report
-npm run test:e2e            # Run end-to-end tests
-npm run health-check        # Check API health status
+npm test -- BlogList.test.jsx    # Run specific component test
+npm test -- --coverage          # Run tests with coverage report
+npm run test:e2e                 # Run full E2E test suite
+npm run health-check             # Test all API integrations
 ```
 
-### Build & Deployment
+## 📦 KEY DEPENDENCIES & INTEGRATION
+
+### Core Stack
+- **React 18**: Modern React with hooks and context
+- **Vite**: Fast build tool and dev server
+- **Tailwind CSS**: Utility-first styling with responsive design
+- **Axios**: HTTP client with interceptors and error handling
+- **React Quill**: Rich text editor for content creation
+
+### Backend Services  
+- **Express**: REST API server with CORS and middleware
+- **MongoDB + Mongoose**: Document database with ODM
+- **node-cron**: Scheduled publishing and automation
+- **Google APIs**: Blogger API and OAuth integration
+
+### AI & External APIs
+- **Gemini API**: Content generation and AI assistance
+- **Perplexity API**: Content research and fact-checking
+- **Google OAuth2**: Authentication and authorization
+
+### Development & Build
+- **ESLint**: Code linting with React-specific rules
+- **Jest**: JavaScript testing framework  
+- **Babel**: JavaScript compilation and transformation
+- **Docker**: Containerization support
+
+## 🔄 DEVELOPMENT WORKFLOWS
+
+### Feature Development Process
+1. **Planning**: Use TodoWrite tool to break down tasks
+2. **Agent Assignment**: Route to appropriate specialist agents
+3. **Implementation**: Follow component and service patterns
+4. **Testing**: Unit tests + E2E validation + MCP integration testing
+5. **Quality Gates**: Code review, performance, security validation
+6. **Documentation**: Screenshot evidence for UI changes
+
+### Common Development Tasks
+
+#### Adding New Blog Features
+1. **Backend**: Create API endpoint in `backend/routes/`
+2. **Service**: Add API integration in `src/services/bloggerApi.js`
+3. **Component**: Create UI component following existing patterns
+4. **Testing**: Add unit tests and E2E scenarios
+5. **Integration**: Use MCPs for enhanced functionality
+
+#### UI Component Development
+1. **Design**: Follow Tailwind utility patterns and responsive design
+2. **Reusability**: Create in `src/components/ui/` for reusable components
+3. **Accessibility**: Ensure WCAG AA compliance
+4. **Testing**: Screenshot evidence for visual changes
+5. **Documentation**: Add to component library
+
+#### API Integration
+1. **Authentication**: Follow OAuth patterns in existing services
+2. **Error Handling**: Implement consistent try-catch patterns
+3. **Caching**: Use MCP memory for intelligent caching
+4. **Testing**: Mock services for unit tests, real APIs for integration tests
+
+## 🚨 CRITICAL PATTERNS & CONVENTIONS
+
+### Code Quality Requirements
+- **No comments unless absolutely necessary** (code should be self-documenting)
+- **Consistent error handling** with user-friendly messages
+- **Responsive design** for all UI components
+- **Secure API integration** with proper token management
+- **Test coverage** for all new features
+
+### Security Patterns
+- **OAuth Token Management**: Secure storage and refresh patterns
+- **API Key Protection**: Environment variables and secure transmission
+- **Input Validation**: Sanitize all user inputs
+- **XSS Prevention**: Proper React rendering patterns
+
+### Performance Patterns
+- **Lazy Loading**: Code splitting and dynamic imports
+- **Caching Strategy**: MCP memory + local storage fallback
+- **Image Optimization**: Sharp processing and responsive images  
+- **Bundle Optimization**: Vite optimization and tree shaking
+
+## 🎯 SPECIALIZED WORKFLOWS
+
+### Automated Content Management
 ```bash
-npm run build               # Production build
-npm run build:prod          # Production build with NODE_ENV=production
-npm run preview            # Preview production build
-
-# Deployment scripts (Windows batch files)
-npm run deploy:local        # Deploy locally
-npm run deploy:aws          # Deploy to AWS
-npm run deploy:azure        # Deploy to Azure  
-npm run deploy:gcp          # Deploy to GCP
+# AI-Powered Content Generation
+Request → ai-integration-developer → 
+Gemini API Research → Perplexity Content Validation →
+Smart Labeling → Scheduling → Publication
 ```
 
-### Code Quality
+### Multi-Platform Integration
+```bash  
+# Social Media Cross-Posting
+Blog Post → integration-developer →
+Platform APIs → authentication-security-developer →
+Scheduled Publishing → analytics-developer
+```
+
+### Advanced Analytics & Monitoring
 ```bash
-npm run lint               # Run ESLint
+# Performance & User Analytics  
+Data Collection → analytics-developer →
+Dashboard Creation → monitoring-developer →
+Performance Optimization → Evidence Screenshots
 ```
 
-## Architecture Patterns
+---
 
-### State Management
-- **AuthContext**: Global authentication state (user, accessToken)
-- **Component State**: Local state with useState hooks
-- **API Services**: Centralized in `src/services/` directory
+## 📋 QUICK REFERENCE
 
-### API Integration
-- **bloggerApi.js**: Google Blogger API interactions
-- **geminiApi.js**: Google Gemini AI content generation
-- **perplexityApi.js**: Perplexity content research
-- **aiService.js**: Unified AI service abstraction
+### Most Common Tasks
+1. **New Feature**: Use `frontend-lead` + `backend-lead` agents with TodoWrite planning
+2. **UI Changes**: Use `ui-component-developer` + screenshot evidence  
+3. **API Integration**: Use `api-developer` + `auth-security-developer`
+4. **Testing**: Use `automation-testing-engineer` for comprehensive testing
+5. **Deployment**: Use `deployment-specialist` for multi-cloud deployment
 
-### Backend Services (Node.js)
-- **autoBlogService**: Autonomous blog post generation and publishing with AI integration
-- **schedulingService**: Cron-based scheduled publishing with failure handling
-- **seoService**: SEO optimization, keyword research, and content analysis
-- **configurationService**: Configuration management with versioning and RBAC
-- **analyticsService**: Blog analytics, performance tracking, and engagement metrics
-- **smartLabelingService**: AI-powered content categorization and tagging
-- **imageAutomationService**: Automated image processing and optimization
-- **contentRefreshingService**: Automated content updates and maintenance
-- **googleTrendsService**: Trending topics analysis for content strategy
+### Emergency Debugging
+1. **Health Check**: `npm run health-check`
+2. **Backend Status**: Check `localhost:3001/health`
+3. **MCP Status**: Test MCP availability in services
+4. **Fallback Systems**: Verify database fallback functionality
 
-### Database Models
-- **ScheduledPost**: Posts scheduled for future publishing with status tracking
-- **ConfigVersion**: Configuration versioning with rollback capabilities
-- **AuditLog**: Comprehensive system activity logging with user tracking
-- **ImageMetadata**: Image processing and optimization tracking
-- **ImageAnalytics**: Image performance and engagement metrics
-- **LabelAnalytics**: Content categorization and tagging analytics
-- **TrendingTopics**: Google Trends data for content planning
+### Performance Optimization
+1. **Frontend**: Use `performance-optimizer` + `bundle-optimizer` agents
+2. **Backend**: Use `database-developer` for query optimization
+3. **Monitoring**: Use `monitoring-developer` for system health
+4. **Evidence**: Before/after performance screenshots
 
-## Key Features
-
-### Auto-Blogging System
-- AI-powered content generation using Gemini/Perplexity
-- Automated scheduling and publishing
-- SEO optimization with keyword research
-- Content refresh and updates
-- Fallback mechanisms for API failures
-
-### Advanced UI Components
-- Modern button system with variants and states
-- Rich text editor (React Quill) for post content
-- Bulk operations for posts (publish, delete, update labels)
-- Responsive design with mobile support
-- Health check dashboard for system monitoring
-
-### Configuration Management
-- Version-controlled configuration with rollback capability
-- Role-based access control (RBAC)
-- Audit logging for all configuration changes
-- Validation engine for configuration integrity
-
-## File Structure Highlights
-
-```
-src/
-├── components/           # React components
-│   ├── ui/              # Reusable UI components (Button, IconButton, etc.)
-│   ├── AutoBlogDashboard.jsx  # Auto-blogging management
-│   ├── AutoBlogConfig.jsx     # Auto-blog configuration
-│   └── ...
-├── services/            # API integration
-├── context/             # React Context providers
-├── hooks/               # Custom React hooks
-└── utils/               # Utility functions
-
-backend/
-├── services/            # Business logic services
-├── routes/              # Express routes
-├── models/              # MongoDB schemas
-└── middleware/          # Express middleware
-```
-
-## Environment Variables
-
-### Frontend (.env)
-```
-VITE_GOOGLE_CLIENT_ID=your-google-client-id
-VITE_GEMINI_API_KEY=your-gemini-api-key
-VITE_PERPLEXITY_API_KEY=your-perplexity-api-key
-```
-
-### Backend (backend/.env)
-```
-MONGODB_URI=mongodb://localhost:27017/blogger_webapp
-PORT=5000
-NODE_ENV=development
-```
-
-### Required Setup
-- **MongoDB**: Must be running locally or provide cloud connection URI
-- **Google OAuth**: Requires Google Cloud Console setup for OAuth2 credentials
-- **AI API Keys**: Gemini and Perplexity API keys for content generation features
-- **Demo Mode**: Available for development without real OAuth setup
-
-## Testing Strategy
-
-- **Jest**: Unit and integration testing with jsdom environment
-- **React Testing Library**: Component testing with user interaction focus
-- **Babel**: ES6/JSX transformation for tests with babel-jest
-- **E2E Tests**: Full application flow testing with custom test runner
-- **Health Checks**: API availability monitoring with service status endpoints
-- **Test Coverage**: Coverage reports with detailed metrics
-- **Mocking**: Comprehensive mocking for AI services and external APIs
-- **Test Configuration**: Custom Jest setup with @testing-library/jest-dom
-
-## Development Guidelines
-
-### Component Development
-- Use functional components with hooks exclusively
-- Follow the comprehensive UI component system in `src/components/ui/`
-- All components exported through centralized index.js for consistency
-- Implement responsive design with TailwindCSS utility classes
-- Use proper error boundaries, loading states, and skeleton screens
-- Follow established patterns for Button, Modal, Toast, and form components
-
-### API Integration
-- Centralize all API calls in `src/services/` directory
-- Use Axios for HTTP requests with consistent error handling
-- Implement proper authentication headers for Blogger API calls
-- Add retry logic and fallback mechanisms for AI services
-- Mock all external services for testing purposes
-- Handle rate limiting and quota management for AI APIs
-
-### Backend Development
-- Follow service-oriented architecture with Express.js
-- Use Mongoose ODM for MongoDB interactions with proper schema validation
-- Implement comprehensive error logging and monitoring
-- Follow RBAC patterns with middleware-based authentication
-- Use node-cron for scheduled tasks with proper error handling
-- Implement health check endpoints for service monitoring
-
-## Special Notes
-
-- **Development Mode**: Supports both real Google OAuth and demo mode for local development
-- **Port Configuration**: Backend runs on port 5000, frontend on port 5173 (configurable)
-- **Database Dependency**: MongoDB connection required for scheduling, analytics, and configuration features
-- **AI Integration**: Requires valid API keys for Gemini and Perplexity for full functionality
-- **Multi-Cloud Support**: Deployment scripts support AWS, Azure, and GCP platforms
-- **Windows Compatibility**: Includes .bat files for Windows development environment
-- **Docker Support**: Full containerization with development and production configurations
-- **Monitoring**: Comprehensive health checks and service monitoring capabilities
-
-## Advanced Features
-
-### Smart Labeling System
-- AI-powered automatic content categorization
-- Custom label suggestion based on content analysis
-- Bulk labeling operations with intelligent recommendations
-
-### Auto-Blogging Platform
-- Autonomous content generation with AI integration
-- Scheduled publishing with fallback mechanisms
-- SEO optimization and keyword research automation
-- Content refresh and update automation
-
-### Analytics Dashboard
-- Real-time engagement metrics and performance tracking
-- Image analytics with optimization recommendations
-- Label effectiveness analysis and trending topics monitoring
-- Custom reporting and data visualization
-
-### Configuration Management
-- Version-controlled configuration with rollback capabilities
-- Role-based access control with audit logging
-- Validation engine for configuration integrity
-- Automated backup and recovery procedures
+This project leverages the full power of Claude Code's agent system and MCP capabilities for rapid, high-quality, zero-error development with comprehensive automation and testing.

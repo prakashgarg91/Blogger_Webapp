@@ -3,7 +3,14 @@
     "allow": [
       "Bash(npx:*)",
       "mcp__code-search__qdrant-store",
-      "Bash(docker:*)"
+      "Bash(docker:*)",
+      "mcp__codebase_indexing__qdrant_store",
+      "mcp__codebase_indexing__qdrant_find",
+      "mcp__context7__resolve_library_id",
+      "mcp__context7__get_library_docs",
+      "mcp__puppeteer__puppeteer_navigate",
+      "mcp__puppeteer__puppeteer_screenshot",
+      "mcp__sequential_thinking__sequentialthinking"
     ],
     "deny": []
   },
